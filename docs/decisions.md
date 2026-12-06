@@ -7,8 +7,11 @@
 | D-03 | 2026-11-27 | Interface Airflow sur le port 8090 | 8080 déjà utilisé | |
 | D-04 | 2026-11-27 | Réseau Docker `ingest-net` | Airflow joint Oracle par son nom | réseau à créer avant `up` |
 | D-05 | 2026-11-27 | Deux dépôts : `meteo-ingestion` et `meteo-sql` | consigne du cours : ne pas mélanger | lien entre les deux à confirmer |
+| D-06 | 2026-12-06 | Les deux dépôts sont publics | choix du propriétaire | tout est lisible : aucun secret réel, mots de passe d'exercice seulement, e-mail à masquer, licence à choisir |
 
 ## En attente
 - Lien entre les deux dépôts : sous-module Git ou liens dans les README.
-- Noms définitifs et visibilité (privé ou public) des dépôts.
-- Mots de passe d'exercice présents dans les scripts de la fiche : à externaliser ou à accepter explicitement avant publication.
+- Licence des dépôts (aucune pour l'instant : tous droits réservés par défaut).
+- Adresse e-mail : passer à l'adresse `noreply` de GitHub pour les prochains commits.
+- Protection de `main` (pull request obligatoire, push forcés interdits), possible sur un dépôt public.
+- Mots de passe d'exercice (`staging`, `integration`, `mart`) publiés dans `meteo-sql` : sans usage hors de la base locale, à externaliser plus tard.
