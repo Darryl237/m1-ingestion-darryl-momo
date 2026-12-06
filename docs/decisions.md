@@ -22,6 +22,8 @@
 | D-18 | 2026-12-07 | Mart en table (`meteo_quotidienne`, un jour par lieu), recalculée par `MERGE` | les tableaux de bord lisent un résultat prêt ; l'étape reste visible dans Airflow | une vue suffirait à ce volume ; une vue matérialisée serait l'autre option |
 | D-19 | 2026-12-07 | `nb_observations` conservé dans le mart ; jour découpé en UTC | une moyenne sur 3 mesures n'a pas la valeur d'une moyenne sur 24 | le tableau de bord doit afficher la complétude ; jour de Paris à traiter si besoin |
 | D-20 | 2026-12-07 | Structure alignée sur le modèle de l'enseignant : paquet `ingest/`, scripts SQL dans `migrations/`, dépôts `m1-ingestion-darryl-momo` et `m1-db-darryl-momo` | consigne du module | lancement par `python -m ingest.<module>` ; les lignes plus anciennes de ce tableau gardent les anciens noms de fichiers ; numéros de migration conservés (Vélib' sera la 006) |
+| D-21 | 2026-12-07 | Contrôles de qualité en requêtes SQL (`ingest/quality.py`), sans outil dédié | quelques règles sur une seule source ; aucune dépendance ni droit en plus | Great Expectations ou dbt tests à envisager si les sources et les règles se multiplient |
+| D-22 | 2026-12-07 | Deux niveaux : bloquant (la tâche échoue) et alerte ; contrôles de valeurs limités aux 24 dernières heures | un trou de collecte ne se répare pas ; une ancienne anomalie ne doit pas bloquer chaque exécution | contrôle après chargement : les données fautives restent visibles jusqu'à correction |
 
 ## En attente
 - Lien entre les deux dépôts : sous-module Git ou liens dans les README.
