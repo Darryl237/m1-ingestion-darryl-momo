@@ -12,7 +12,7 @@ On termine un niveau avant de passer au suivant. Les fiches de cours priment sur
 | Orchestration | DAG Airflow, reprises, journaux | fait : `ingest_meteo` (horaire, 2 reprises), testé ; activation en attente de la politique de purge |
 | Rétention | politique de purge de `staging` | fait : 30 jours, DAG `purge_staging` quotidien, testé |
 | Intégration | typage et déduplication vers `integration` | fait : `meteo_observation`, chargement `MERGE` en 2e tâche du DAG horaire, testé |
-| Mart | tables métier pour les tableaux de bord | à faire |
+| Mart | tables métier pour les tableaux de bord | fait : `meteo_quotidienne`, 3e tâche du DAG, testé |
 | Qualité | contrôles et tests | à faire |
 
 ## Niveaux suivants

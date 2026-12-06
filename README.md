@@ -17,6 +17,7 @@ Les scripts SQL sont dans le dépôt séparé `meteo-sql`.
 | DAG d'ingestion | fait : horaire, créé en pause, testé |
 | Purge de `staging` | faite : 30 jours, DAG quotidien, testé |
 | Couche `integration` | faite : `meteo_observation`, chargée après chaque ingestion |
+| Couche `mart` | faite : `meteo_quotidienne`, recalculée après chaque ingestion |
 
 ## Prérequis
 Windows 11, Docker Desktop (au moins 6 Go de mémoire conseillés), Python 3.11, Git, SQL Developer.
@@ -93,6 +94,12 @@ Recharger `integration` à la main (rejouable sans risque ; nécessite `INTEGRAT
 
 ```powershell
 .\.venv\Scripts\python.exe load_integration.py
+```
+
+Recalculer le `mart` à la main (nécessite `MART_USER` et `MART_PASSWORD` dans le `.env`) :
+
+```powershell
+.\.venv\Scripts\python.exe load_mart.py
 ```
 
 Purger `staging` à la main (lignes de plus de 30 jours, ou du nombre de jours donné) :
