@@ -15,6 +15,7 @@ from dotenv import load_dotenv
 # Étape 2 : ROW_NUMBER garde, pour une même mesure (lieu + instant), la réponse la plus récente.
 # Les valeurs sont arrondies comme les colonnes de la table (sinon le ON ne retrouve pas la ligne).
 # Étape 3 : MERGE insère les mesures nouvelles et met à jour celles que staging a corrigées.
+# DECODE et non <> : avec un NULL, <> vaut « inconnu » et la correction serait ignorée.
 MERGE_SQL = """
 MERGE INTO meteo_observation t
 USING (
@@ -50,7 +51,8 @@ WHEN MATCHED THEN UPDATE SET
     t.wind_speed_kmh = s.wind_speed_kmh,
     t.raw_id = s.raw_id
     WHERE t.raw_id < s.raw_id
-      AND (t.temperature_c <> s.temperature_c OR t.wind_speed_kmh <> s.wind_speed_kmh)
+      AND (DECODE(t.temperature_c, s.temperature_c, 0, 1) = 1
+           OR DECODE(t.wind_speed_kmh, s.wind_speed_kmh, 0, 1) = 1)
 WHEN NOT MATCHED THEN INSERT (source, latitude, longitude, observed_at, temperature_c, wind_speed_kmh, raw_id)
     VALUES (s.source, s.latitude, s.longitude, s.observed_at, s.temperature_c, s.wind_speed_kmh, s.raw_id)
 """
