@@ -1,9 +1,11 @@
-# meteo-ingestion
+# m1-ingestion-darryl-momo
 
 Ingestion de données météo (API Open-Meteo) vers Oracle, avec orchestration Airflow.
 Projet d'apprentissage du module « Collecte et ingestion de données ».
 
-Les scripts SQL sont dans le dépôt séparé `meteo-sql`.
+Les scripts SQL sont dans le dépôt séparé [m1-db-darryl-momo](https://github.com/Darryl237/m1-db-darryl-momo).
+
+**Version de base attendue : nécessite les migrations jusqu'à `005`.** Ce dépôt ne crée aucune table : si elle manque, le script échoue.
 
 ## État
 
@@ -11,10 +13,10 @@ Les scripts SQL sont dans le dépôt séparé `meteo-sql`.
 |---|---|
 | Oracle Database Free (Docker) | en service |
 | Airflow 3.4.0 (Docker) | en service, DAG `ingest_meteo` et `purge_staging` |
-| Schémas Oracle | créés et vérifiés (`meteo-sql`) |
-| Table `staging.meteo_raw` | créée et vérifiée (`meteo-sql`) |
-| Script `ingest_meteo.py` | testé et exécuté en base |
-| DAG d'ingestion | fait : horaire, créé en pause, testé |
+| Schémas Oracle | créés et vérifiés (`m1-db-darryl-momo`) |
+| Table `staging.meteo_raw` | créée et vérifiée (`m1-db-darryl-momo`) |
+| Collecte `ingest/meteo.py` | testée et exécutée en base |
+| DAG d'ingestion | fait : horaire, activé, testé |
 | Purge de `staging` | faite : 30 jours, DAG quotidien, testé |
 | Couche `integration` | faite : `meteo_observation`, chargée après chaque ingestion |
 | Couche `mart` | faite : `meteo_quotidienne`, recalculée après chaque ingestion |
@@ -85,7 +87,7 @@ Copy-Item .env.example .env
 Lancer l'ingestion (une exécution = un appel d'API) :
 
 ```powershell
-.\.venv\Scripts\python.exe ingest_meteo.py
+.\.venv\Scripts\python.exe -m ingest.meteo
 ```
 
 Résultat attendu : `1 ligne insérée` la première fois ; `0 ligne insérée` si la réponse de l'API n'a pas changé depuis.
@@ -93,20 +95,20 @@ Résultat attendu : `1 ligne insérée` la première fois ; `0 ligne insérée` 
 Recharger `integration` à la main (rejouable sans risque ; nécessite `INTEGRATION_USER` et `INTEGRATION_PASSWORD` dans le `.env`) :
 
 ```powershell
-.\.venv\Scripts\python.exe load_integration.py
+.\.venv\Scripts\python.exe -m ingest.integration
 ```
 
 Recalculer le `mart` à la main (nécessite `MART_USER` et `MART_PASSWORD` dans le `.env`) :
 
 ```powershell
-.\.venv\Scripts\python.exe load_mart.py
+.\.venv\Scripts\python.exe -m ingest.mart
 ```
 
 Purger `staging` à la main (lignes de plus de 30 jours, ou du nombre de jours donné) :
 
 ```powershell
-.\.venv\Scripts\python.exe purge_staging.py
-.\.venv\Scripts\python.exe purge_staging.py 7
+.\.venv\Scripts\python.exe -m ingest.purge
+.\.venv\Scripts\python.exe -m ingest.purge 7
 ```
 
 Lancer les tests :

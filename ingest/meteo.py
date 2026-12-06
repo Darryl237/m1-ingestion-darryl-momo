@@ -35,7 +35,7 @@ INSERT_SQL = (
 )
 ORA_UNIQUE_VIOLATION = 1  # ORA-00001
 
-log = logging.getLogger("ingest_meteo")
+log = logging.getLogger("ingest.meteo")
 
 
 def db_settings():

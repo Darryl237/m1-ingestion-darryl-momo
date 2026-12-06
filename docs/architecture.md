@@ -3,20 +3,29 @@
 ## Flux cible (ELT)
 
 ```text
-API Open-Meteo --> ingest_meteo.py --> Oracle : staging --> integration --> mart
+API Open-Meteo --> ingest/meteo.py --> Oracle : staging --> integration --> mart
                          ^
                          |
                   Airflow (planification)
 ```
 
-Le script et le DAG ne sont pas encore écrits.
+La chaîne est en place de l'API au mart : le DAG `ingest_meteo` enchaîne les trois chargements chaque heure.
+
+## Organisation du dépôt
+
+| Dossier | Contenu |
+|---|---|
+| `ingest/` | `meteo.py` (collecte), `integration.py`, `mart.py`, `purge.py` |
+| `tests/` | tests unitaires, un fichier par module |
+| `airflow/` | image, compose et DAG |
+| `docs/` | documentation |
 
 ## Composants
 
 | Composant | Image ou version | Accès depuis le PC |
 |---|---|---|
 | Oracle Database Free | `gvenzl/oracle-free:slim` | `localhost:1521`, service `FREEPDB1` |
-| Airflow | `apache/airflow:3.4.0` + `oracledb` | http://localhost:8090 |
+| Airflow | `apache/airflow:3.4.0` + `oracledb`, `python-dotenv`, `truststore` | http://localhost:8090 |
 
 ## Adresse de la base
 

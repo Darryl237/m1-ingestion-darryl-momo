@@ -2,7 +2,7 @@
 
 Idempotent : on peut le relancer autant de fois qu'on veut, le résultat est le même.
 Connexion sous le schéma `integration` (variables INTEGRATION_USER / INTEGRATION_PASSWORD).
-Usage manuel : python load_integration.py
+Usage manuel : python -m ingest.integration
 """
 import logging
 import os
@@ -58,7 +58,7 @@ WHEN NOT MATCHED THEN INSERT (source, latitude, longitude, observed_at, temperat
 """
 COUNT_SQL = "SELECT count(*) FROM meteo_observation"
 
-log = logging.getLogger("load_integration")
+log = logging.getLogger("ingest.integration")
 
 
 def integration_settings():

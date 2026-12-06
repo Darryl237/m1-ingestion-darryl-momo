@@ -2,7 +2,7 @@
 
 Idempotent : chaque passage recalcule les jours à partir de integration.meteo_observation.
 Connexion sous le schéma `mart` (variables MART_USER / MART_PASSWORD).
-Usage manuel : python load_mart.py
+Usage manuel : python -m ingest.mart
 """
 import logging
 import os
@@ -63,7 +63,7 @@ WHEN NOT MATCHED THEN INSERT (
 """
 COUNT_SQL = "SELECT count(*) FROM meteo_quotidienne"
 
-log = logging.getLogger("load_mart")
+log = logging.getLogger("ingest.mart")
 
 
 def mart_settings():
