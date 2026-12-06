@@ -16,6 +16,7 @@ services:
       - ./dags:/opt/airflow/dags   # tes DAG, modifiables depuis Windows
       - ../ingest_meteo.py:/opt/airflow/include/ingest_meteo.py:ro   # les scripts, en lecture seule
       - ../purge_staging.py:/opt/airflow/include/purge_staging.py:ro
+      - ../load_integration.py:/opt/airflow/include/load_integration.py:ro
     networks:
       - ingest-net
 
