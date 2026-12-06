@@ -1,0 +1,22 @@
+services:
+  airflow:
+    build: .                      # construit l'image à partir du Dockerfile
+    container_name: airflow
+    command: standalone           # tous les composants d'Airflow dans un seul conteneur
+    ports:
+      - "127.0.0.1:8090:8080"     # http://localhost:8090 (8080 est déjà pris)
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"        # pas de DAG d'exemple
+      ORACLE_DSN: "oracle-free:1521/FREEPDB1"      # adresse de la base vue du conteneur
+    volumes:
+      - airflow_home:/opt/airflow  # base interne, journaux et mot de passe conservés
+      - ./dags:/opt/airflow/dags   # tes DAG, modifiables depuis Windows
+    networks:
+      - ingest-net
+
+volumes:
+  airflow_home:
+
+networks:
+  ingest-net:
+    external: true                # réseau créé à la main, partagé avec oracle-free
