@@ -15,7 +15,8 @@ Les scripts SQL sont dans le dépôt séparé `meteo-sql`.
 | Table `staging.meteo_raw` | créée et vérifiée (`meteo-sql`) |
 | Script `ingest_meteo.py` | testé et exécuté en base |
 | DAG d'ingestion | fait : horaire, créé en pause, testé |
-| Purge de `staging` | faite : 30 jours, DAG quotidien créé en pause, testé |
+| Purge de `staging` | faite : 30 jours, DAG quotidien, testé |
+| Couche `integration` | faite : `meteo_observation`, chargée après chaque ingestion |
 
 ## Prérequis
 Windows 11, Docker Desktop (au moins 6 Go de mémoire conseillés), Python 3.11, Git, SQL Developer.
@@ -87,6 +88,12 @@ Lancer l'ingestion (une exécution = un appel d'API) :
 ```
 
 Résultat attendu : `1 ligne insérée` la première fois ; `0 ligne insérée` si la réponse de l'API n'a pas changé depuis.
+
+Recharger `integration` à la main (rejouable sans risque ; nécessite `INTEGRATION_USER` et `INTEGRATION_PASSWORD` dans le `.env`) :
+
+```powershell
+.\.venv\Scripts\python.exe load_integration.py
+```
 
 Purger `staging` à la main (lignes de plus de 30 jours, ou du nombre de jours donné) :
 

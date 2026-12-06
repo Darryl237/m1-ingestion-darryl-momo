@@ -16,6 +16,9 @@
 | D-12 | 2026-12-06 | Identifiants Oracle transmis au conteneur par `env_file` (`.env` ignoré par Git) | simple pour un environnement local d'apprentissage | en production : connexions Airflow ou gestionnaire de secrets |
 | D-13 | 2026-12-07 | Rétention de `staging` : 30 jours, mesurée sur `ingested_at` | la donnée brute sert à rejouer la couche suivante ; 30 jours couvrent largement un incident ; volume Open-Meteo très faible | à raccourcir pour Vélib' ; paramétrable par `RETENTION_DAYS` |
 | D-14 | 2026-12-07 | Purge par DAG quotidien `purge_staging`, requête dans `purge_staging.py` (dépôt ingestion) | une purge qui tourne seule ne s'oublie pas ; une seule version de la requête | la requête n'est pas dans `meteo-sql` (c'est une opération, pas un schéma) |
+| D-15 | 2026-12-07 | `integration` lit `staging` en lecture seule (`GRANT SELECT` sur une seule table) | moindre privilège : la couche suivante ne peut pas modifier la brute | un droit par table, à ajouter pour chaque nouvelle source |
+| D-16 | 2026-12-07 | Chargement par `MERGE` depuis `JSON_TABLE`, clé unique (source, lieu, instant) | rejouable sans doublon ; une réponse plus récente corrige la valeur | requête dans `load_integration.py` (opération répétée), table dans `meteo-sql` |
+| D-17 | 2026-12-07 | Heure de mesure stockée en UTC (`TIMESTAMP`), coordonnées arrondies à 5 décimales, valeurs à 2 | l'API répond en GMT ; l'arrondi doit être le même dans la requête et la table, sinon le `ON` rate la ligne (bug trouvé au test) | pas de clé étrangère vers `staging`, qui est purgée |
 
 ## En attente
 - Lien entre les deux dépôts : sous-module Git ou liens dans les README.
