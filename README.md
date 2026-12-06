@@ -13,7 +13,7 @@ Les scripts SQL sont dans le dépôt séparé `meteo-sql`.
 | Airflow 3.4.0 (Docker) | en service, aucun DAG |
 | Schémas Oracle | créés et vérifiés (`meteo-sql`) |
 | Table `staging.meteo_raw` | créée et vérifiée (`meteo-sql`) |
-| Script `ingest_meteo.py` | à faire |
+| Script `ingest_meteo.py` | écrit et testé, à exécuter en base |
 | DAG d'ingestion | à faire |
 
 ## Prérequis
@@ -60,6 +60,30 @@ docker compose -f airflow\docker-compose.yml up -d --build
 ```
 
 Interface : http://localhost:8090
+
+### 5. Configuration du script
+
+Copier le modèle puis renseigner le mot de passe dans `.env` (ignoré par Git) :
+
+```powershell
+Copy-Item .env.example .env
+```
+
+## Utilisation
+
+Lancer l'ingestion (une exécution = un appel d'API) :
+
+```powershell
+.\.venv\Scripts\python.exe ingest_meteo.py
+```
+
+Résultat attendu : `1 ligne insérée` la première fois ; `0 ligne insérée` si la réponse de l'API n'a pas changé depuis.
+
+Lancer les tests :
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+```
 
 ## Documentation
 - [Feuille de route](docs/feuille-de-route.md)

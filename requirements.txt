@@ -1,2 +1,4 @@
 oracledb==26.2.0
+python-dotenv==1.2.4
 requests==2.34.2
+truststore==0.10.5
