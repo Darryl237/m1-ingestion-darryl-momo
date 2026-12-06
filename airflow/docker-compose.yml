@@ -10,14 +10,11 @@ services:
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"        # pas de DAG d'exemple
       ORACLE_DSN: "oracle-free:1521/FREEPDB1"      # adresse de la base vue du conteneur (prime sur le .env)
-      PYTHONPATH: "/opt/airflow/include"           # pour que le DAG trouve ingest_meteo.py
+      PYTHONPATH: "/opt/airflow/include"           # pour que les DAG trouvent le paquet ingest
     volumes:
       - airflow_home:/opt/airflow  # base interne, journaux et mot de passe conservés
       - ./dags:/opt/airflow/dags   # tes DAG, modifiables depuis Windows
-      - ../ingest_meteo.py:/opt/airflow/include/ingest_meteo.py:ro   # les scripts, en lecture seule
-      - ../purge_staging.py:/opt/airflow/include/purge_staging.py:ro
-      - ../load_integration.py:/opt/airflow/include/load_integration.py:ro
-      - ../load_mart.py:/opt/airflow/include/load_mart.py:ro
+      - ../ingest:/opt/airflow/include/ingest:ro    # le paquet ingest, en lecture seule
     networks:
       - ingest-net
 

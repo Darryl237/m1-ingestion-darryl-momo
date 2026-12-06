@@ -1,7 +1,7 @@
 """Purge de staging.meteo_raw : supprime les lignes plus anciennes que la durée de rétention.
 
 Durée par défaut : 30 jours (RETENTION_DAYS dans l'environnement pour la changer).
-Usage manuel : python purge_staging.py [jours]
+Usage manuel : python -m ingest.purge [jours]
 """
 import logging
 import os
@@ -10,7 +10,7 @@ import sys
 import oracledb
 from dotenv import load_dotenv
 
-from ingest_meteo import db_settings
+from ingest.meteo import db_settings
 
 DEFAULT_RETENTION_DAYS = 30
 
@@ -21,7 +21,7 @@ DELETE_SQL = "DELETE FROM meteo_raw WHERE ingested_at < SYSTIMESTAMP - NUMTODSIN
 SIZE_SQL = "SELECT ROUND(NVL(SUM(bytes), 0) / 1024 / 1024, 2) FROM user_segments"
 COUNT_SQL = "SELECT count(*) FROM meteo_raw"
 
-log = logging.getLogger("purge_staging")
+log = logging.getLogger("ingest.purge")
 
 
 def retention_days(arg=None):

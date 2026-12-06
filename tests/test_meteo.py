@@ -3,7 +3,7 @@ import os
 import unittest
 from unittest import mock
 
-import ingest_meteo as m
+from ingest import meteo as m
 
 ECHANTILLON = {
     "latitude": 48.85,

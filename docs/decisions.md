@@ -21,6 +21,7 @@
 | D-17 | 2026-12-07 | Heure de mesure stockée en UTC (`TIMESTAMP`), coordonnées arrondies à 5 décimales, valeurs à 2 | l'API répond en GMT ; l'arrondi doit être le même dans la requête et la table, sinon le `ON` rate la ligne (bug trouvé au test) | pas de clé étrangère vers `staging`, qui est purgée |
 | D-18 | 2026-12-07 | Mart en table (`meteo_quotidienne`, un jour par lieu), recalculée par `MERGE` | les tableaux de bord lisent un résultat prêt ; l'étape reste visible dans Airflow | une vue suffirait à ce volume ; une vue matérialisée serait l'autre option |
 | D-19 | 2026-12-07 | `nb_observations` conservé dans le mart ; jour découpé en UTC | une moyenne sur 3 mesures n'a pas la valeur d'une moyenne sur 24 | le tableau de bord doit afficher la complétude ; jour de Paris à traiter si besoin |
+| D-20 | 2026-12-07 | Structure alignée sur le modèle de l'enseignant : paquet `ingest/`, scripts SQL dans `migrations/`, dépôts `m1-ingestion-darryl-momo` et `m1-db-darryl-momo` | consigne du module | lancement par `python -m ingest.<module>` ; les lignes plus anciennes de ce tableau gardent les anciens noms de fichiers ; numéros de migration conservés (Vélib' sera la 006) |
 
 ## En attente
 - Lien entre les deux dépôts : sous-module Git ou liens dans les README.

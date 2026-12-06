@@ -1,6 +1,6 @@
 """DAG Airflow : purge quotidienne de staging.meteo_raw (rétention de 30 jours par défaut).
 
-La logique (requête, durée) est dans purge_staging.py.
+La logique (requête, durée) est dans ingest/purge.py.
 """
 from datetime import timedelta
 
@@ -21,7 +21,7 @@ from airflow.sdk import dag, task
 def purge_staging():
     @task
     def purger():
-        import purge_staging as purge_module
+        from ingest import purge as purge_module
 
         deleted, remaining, size_mb = purge_module.purge(purge_module.retention_days())
         return {"supprimees": deleted, "restantes": remaining, "taille_mo": size_mb}

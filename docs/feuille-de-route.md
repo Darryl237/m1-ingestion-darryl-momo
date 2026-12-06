@@ -7,9 +7,9 @@ On termine un niveau avant de passer au suivant. Les fiches de cours priment sur
 | Étape | Contenu | État |
 |---|---|---|
 | Socle | Oracle, schémas, table `staging.meteo_raw` | fait |
-| Versionnement | deux dépôts GitHub, branches, pull requests | `meteo-sql` fait ; `meteo-ingestion` en cours |
-| Ingestion | `ingest_meteo.py`, configuration hors du code, doublons | fait : script testé (6 tests) et exécuté en base (1 ligne insérée, puis 0 au second appel) |
-| Orchestration | DAG Airflow, reprises, journaux | fait : `ingest_meteo` (horaire, 2 reprises), testé ; activation en attente de la politique de purge |
+| Versionnement | deux dépôts GitHub, branches, pull requests | fait : `m1-db-darryl-momo` et `m1-ingestion-darryl-momo` |
+| Ingestion | `ingest/meteo.py`, configuration hors du code, doublons | fait : script testé (6 tests) et exécuté en base (1 ligne insérée, puis 0 au second appel) |
+| Orchestration | DAG Airflow, reprises, journaux | fait : `ingest_meteo` (horaire, 2 reprises), testé et activé |
 | Rétention | politique de purge de `staging` | fait : 30 jours, DAG `purge_staging` quotidien, testé |
 | Intégration | typage et déduplication vers `integration` | fait : `meteo_observation`, chargement `MERGE` en 2e tâche du DAG horaire, testé |
 | Mart | tables métier pour les tableaux de bord | fait : `meteo_quotidienne`, 3e tâche du DAG, testé |
