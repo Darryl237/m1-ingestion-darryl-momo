@@ -1,0 +1,12 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+*.generated
+
+# Journaux et éditeur
+*.log
+.vscode/
