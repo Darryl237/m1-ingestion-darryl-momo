@@ -1,7 +1,8 @@
-"""DAG Airflow : ingestion horaire de la météo courante (Open-Meteo), puis chargement de integration.
+"""DAG Airflow : ingestion horaire de la météo courante (Open-Meteo), puis chargement de integration et mart.
 
 1. ingerer  : appel d'API, insertion dans staging.meteo_raw (ingest_meteo.py)
 2. integrer : typage et dédoublonnage vers integration.meteo_observation (load_integration.py)
+3. agreger  : synthèse quotidienne dans mart.meteo_quotidienne (load_mart.py)
 Le DAG ne fait que planifier, rejouer en cas d'échec et garder la trace.
 """
 import logging
@@ -45,7 +46,14 @@ def ingest_meteo():
         touched, total = load_integration.load()
         return {"touchees": touched, "total": total}
 
-    ingerer() >> integrer()
+    @task
+    def agreger():
+        import load_mart
+
+        touched, total = load_mart.load()
+        return {"jours_touches": touched, "total": total}
+
+    ingerer() >> integrer() >> agreger()
 
 
 ingest_meteo()

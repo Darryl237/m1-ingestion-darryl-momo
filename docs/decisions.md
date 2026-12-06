@@ -19,6 +19,8 @@
 | D-15 | 2026-12-07 | `integration` lit `staging` en lecture seule (`GRANT SELECT` sur une seule table) | moindre privilège : la couche suivante ne peut pas modifier la brute | un droit par table, à ajouter pour chaque nouvelle source |
 | D-16 | 2026-12-07 | Chargement par `MERGE` depuis `JSON_TABLE`, clé unique (source, lieu, instant) | rejouable sans doublon ; une réponse plus récente corrige la valeur | requête dans `load_integration.py` (opération répétée), table dans `meteo-sql` |
 | D-17 | 2026-12-07 | Heure de mesure stockée en UTC (`TIMESTAMP`), coordonnées arrondies à 5 décimales, valeurs à 2 | l'API répond en GMT ; l'arrondi doit être le même dans la requête et la table, sinon le `ON` rate la ligne (bug trouvé au test) | pas de clé étrangère vers `staging`, qui est purgée |
+| D-18 | 2026-12-07 | Mart en table (`meteo_quotidienne`, un jour par lieu), recalculée par `MERGE` | les tableaux de bord lisent un résultat prêt ; l'étape reste visible dans Airflow | une vue suffirait à ce volume ; une vue matérialisée serait l'autre option |
+| D-19 | 2026-12-07 | `nb_observations` conservé dans le mart ; jour découpé en UTC | une moyenne sur 3 mesures n'a pas la valeur d'une moyenne sur 24 | le tableau de bord doit afficher la complétude ; jour de Paris à traiter si besoin |
 
 ## En attente
 - Lien entre les deux dépôts : sous-module Git ou liens dans les README.
