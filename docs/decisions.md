@@ -14,10 +14,12 @@
 | D-10 | 2026-12-06 | Le DAG `ingest_meteo` appelle `fetch` et `store` du script, au lieu de dupliquer la logique | une seule version du code, testée une fois | le script est monté dans le conteneur ; en échec le DAG lève l'exception et Airflow rejoue (2 reprises) |
 | D-11 | 2026-12-06 | DAG horaire, sans rattrapage, créé en pause | l'API ne donne que la météo du moment ; éviter de remplir `staging` avant la purge | à activer à la main quand la rétention est définie |
 | D-12 | 2026-12-06 | Identifiants Oracle transmis au conteneur par `env_file` (`.env` ignoré par Git) | simple pour un environnement local d'apprentissage | en production : connexions Airflow ou gestionnaire de secrets |
+| D-13 | 2026-12-07 | Rétention de `staging` : 30 jours, mesurée sur `ingested_at` | la donnée brute sert à rejouer la couche suivante ; 30 jours couvrent largement un incident ; volume Open-Meteo très faible | à raccourcir pour Vélib' ; paramétrable par `RETENTION_DAYS` |
+| D-14 | 2026-12-07 | Purge par DAG quotidien `purge_staging`, requête dans `purge_staging.py` (dépôt ingestion) | une purge qui tourne seule ne s'oublie pas ; une seule version de la requête | la requête n'est pas dans `meteo-sql` (c'est une opération, pas un schéma) |
 
 ## En attente
 - Lien entre les deux dépôts : sous-module Git ou liens dans les README.
 - Licence des dépôts (aucune pour l'instant : tous droits réservés par défaut).
 - Adresse e-mail : l'adresse `noreply` de GitHub est configurée localement ; reste à activer « Keep my email addresses private » dans les réglages du compte.
-- Politique de rétention et de purge de `staging` (avant d'activer le DAG).
+- Rétention de `staging` à revoir avant Vélib'.
 - Mots de passe d'exercice (`staging`, `integration`, `mart`) publiés dans `meteo-sql` : sans usage hors de la base locale, à externaliser plus tard.
