@@ -8,7 +8,7 @@ On termine un niveau avant de passer au suivant. Les fiches de cours priment sur
 |---|---|---|
 | Socle | Oracle, schémas, table `staging.meteo_raw` | fait |
 | Versionnement | deux dépôts GitHub, branches, pull requests | `meteo-sql` fait ; `meteo-ingestion` en cours |
-| Ingestion | `ingest_meteo.py`, configuration hors du code, doublons | à faire |
+| Ingestion | `ingest_meteo.py`, configuration hors du code, doublons | fait : script testé (6 tests) et exécuté en base (1 ligne insérée, puis 0 au second appel) |
 | Orchestration | DAG Airflow, reprises, journaux | à faire |
 | Rétention | **politique de purge de `staging`** | à faire |
 | Intégration | typage et déduplication vers `integration` | à faire |
