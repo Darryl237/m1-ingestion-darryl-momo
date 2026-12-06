@@ -5,12 +5,16 @@ services:
     command: standalone           # tous les composants d'Airflow dans un seul conteneur
     ports:
       - "127.0.0.1:8090:8080"     # http://localhost:8090 (8080 est déjà pris)
+    env_file:
+      - ../.env                    # ORACLE_USER / ORACLE_PASSWORD (fichier ignoré par Git)
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"        # pas de DAG d'exemple
-      ORACLE_DSN: "oracle-free:1521/FREEPDB1"      # adresse de la base vue du conteneur
+      ORACLE_DSN: "oracle-free:1521/FREEPDB1"      # adresse de la base vue du conteneur (prime sur le .env)
+      PYTHONPATH: "/opt/airflow/include"           # pour que le DAG trouve ingest_meteo.py
     volumes:
       - airflow_home:/opt/airflow  # base interne, journaux et mot de passe conservés
       - ./dags:/opt/airflow/dags   # tes DAG, modifiables depuis Windows
+      - ../ingest_meteo.py:/opt/airflow/include/ingest_meteo.py:ro   # le script, en lecture seule
     networks:
       - ingest-net
 
