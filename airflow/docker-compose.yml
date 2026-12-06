@@ -14,7 +14,8 @@ services:
     volumes:
       - airflow_home:/opt/airflow  # base interne, journaux et mot de passe conservés
       - ./dags:/opt/airflow/dags   # tes DAG, modifiables depuis Windows
-      - ../ingest_meteo.py:/opt/airflow/include/ingest_meteo.py:ro   # le script, en lecture seule
+      - ../ingest_meteo.py:/opt/airflow/include/ingest_meteo.py:ro   # les scripts, en lecture seule
+      - ../purge_staging.py:/opt/airflow/include/purge_staging.py:ro
     networks:
       - ingest-net
 
