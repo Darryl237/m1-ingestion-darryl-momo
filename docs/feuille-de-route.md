@@ -1,0 +1,27 @@
+# Feuille de route
+
+On termine un niveau avant de passer au suivant. Les fiches de cours priment sur ce découpage.
+
+## Niveau 1 : Open-Meteo, de la source au mart
+
+| Étape | Contenu | État |
+|---|---|---|
+| Socle | Oracle, schémas, table `staging.meteo_raw` | fait |
+| Versionnement | deux dépôts GitHub, branches, pull requests | `meteo-sql` fait ; `meteo-ingestion` en cours |
+| Ingestion | `ingest_meteo.py`, configuration hors du code, doublons | à faire |
+| Orchestration | DAG Airflow, reprises, journaux | à faire |
+| Rétention | **politique de purge de `staging`** | à faire |
+| Intégration | typage et déduplication vers `integration` | à faire |
+| Mart | tables métier pour les tableaux de bord | à faire |
+| Qualité | contrôles et tests | à faire |
+
+## Niveaux suivants
+
+| Niveau | Source | Nouveauté |
+|---|---|---|
+| 2 | Vélib' | micro-batch, volume, purge indispensable |
+| 3 | GTFS-RT (SNCF) | format binaire Protobuf |
+| 4 | Wikimedia EventStreams | streaming |
+
+## Rappel : purge et stockage
+Oracle Free limite le volume de données stockées. À définir dès que l'ingestion est planifiée, et avant toute collecte Vélib' : durée de conservation, script de purge, suivi de la taille des tables.
