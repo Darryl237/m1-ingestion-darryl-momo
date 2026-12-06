@@ -11,10 +11,13 @@
 | D-07 | 2026-12-06 | L'empreinte anti-doublon exclut `generationtime_ms` | ce champ change à chaque appel (vérifié) : l'empreinte de la fiche ne détectait aucun doublon | le payload reste stocké en entier, seule l'empreinte l'ignore ; testé par des tests unitaires |
 | D-08 | 2026-12-06 | Configuration de la connexion par variables d'environnement et `.env` | pas de mot de passe dans le code | ajout de `python-dotenv` (lecture du `.env`) |
 | D-09 | 2026-12-06 | Ajout de `truststore` | `requests` échoue sous Avast (inspection HTTPS) ; `truststore` utilise les certificats de Windows sans désactiver la vérification | à installer aussi dans l'image Airflow |
+| D-10 | 2026-12-06 | Le DAG `ingest_meteo` appelle `fetch` et `store` du script, au lieu de dupliquer la logique | une seule version du code, testée une fois | le script est monté dans le conteneur ; en échec le DAG lève l'exception et Airflow rejoue (2 reprises) |
+| D-11 | 2026-12-06 | DAG horaire, sans rattrapage, créé en pause | l'API ne donne que la météo du moment ; éviter de remplir `staging` avant la purge | à activer à la main quand la rétention est définie |
+| D-12 | 2026-12-06 | Identifiants Oracle transmis au conteneur par `env_file` (`.env` ignoré par Git) | simple pour un environnement local d'apprentissage | en production : connexions Airflow ou gestionnaire de secrets |
 
 ## En attente
 - Lien entre les deux dépôts : sous-module Git ou liens dans les README.
 - Licence des dépôts (aucune pour l'instant : tous droits réservés par défaut).
 - Adresse e-mail : l'adresse `noreply` de GitHub est configurée localement ; reste à activer « Keep my email addresses private » dans les réglages du compte.
-- Protection de `main` (pull request obligatoire, push forcés interdits), possible sur un dépôt public.
+- Politique de rétention et de purge de `staging` (avant d'activer le DAG).
 - Mots de passe d'exercice (`staging`, `integration`, `mart`) publiés dans `meteo-sql` : sans usage hors de la base locale, à externaliser plus tard.

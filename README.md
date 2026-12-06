@@ -10,11 +10,11 @@ Les scripts SQL sont dans le dépôt séparé `meteo-sql`.
 | Élément | État |
 |---|---|
 | Oracle Database Free (Docker) | en service |
-| Airflow 3.4.0 (Docker) | en service, aucun DAG |
+| Airflow 3.4.0 (Docker) | en service, DAG `ingest_meteo` |
 | Schémas Oracle | créés et vérifiés (`meteo-sql`) |
 | Table `staging.meteo_raw` | créée et vérifiée (`meteo-sql`) |
 | Script `ingest_meteo.py` | écrit et testé, à exécuter en base |
-| DAG d'ingestion | à faire |
+| DAG d'ingestion | fait : horaire, créé en pause, testé |
 
 ## Prérequis
 Windows 11, Docker Desktop (au moins 6 Go de mémoire conseillés), Python 3.11, Git, SQL Developer.
@@ -60,6 +60,14 @@ docker compose -f airflow\docker-compose.yml up -d --build
 ```
 
 Interface : http://localhost:8090
+
+Le conteneur lit `ORACLE_USER` et `ORACLE_PASSWORD` dans le `.env` de la racine (étape 5 : le créer **avant** de lancer Airflow). Le DAG `ingest_meteo` est créé **en pause** ; pour le tester une fois sans l'activer :
+
+```powershell
+docker exec airflow airflow dags test ingest_meteo
+```
+
+Pour le planifier (une exécution par heure), l'activer dans l'interface (interrupteur du DAG).
 
 ### 5. Configuration du script
 
