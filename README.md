@@ -10,11 +10,12 @@ Les scripts SQL sont dans le dépôt séparé `meteo-sql`.
 | Élément | État |
 |---|---|
 | Oracle Database Free (Docker) | en service |
-| Airflow 3.4.0 (Docker) | en service, DAG `ingest_meteo` |
+| Airflow 3.4.0 (Docker) | en service, DAG `ingest_meteo` et `purge_staging` |
 | Schémas Oracle | créés et vérifiés (`meteo-sql`) |
 | Table `staging.meteo_raw` | créée et vérifiée (`meteo-sql`) |
-| Script `ingest_meteo.py` | écrit et testé, à exécuter en base |
+| Script `ingest_meteo.py` | testé et exécuté en base |
 | DAG d'ingestion | fait : horaire, créé en pause, testé |
+| Purge de `staging` | faite : 30 jours, DAG quotidien créé en pause, testé |
 
 ## Prérequis
 Windows 11, Docker Desktop (au moins 6 Go de mémoire conseillés), Python 3.11, Git, SQL Developer.
@@ -86,6 +87,13 @@ Lancer l'ingestion (une exécution = un appel d'API) :
 ```
 
 Résultat attendu : `1 ligne insérée` la première fois ; `0 ligne insérée` si la réponse de l'API n'a pas changé depuis.
+
+Purger `staging` à la main (lignes de plus de 30 jours, ou du nombre de jours donné) :
+
+```powershell
+.\.venv\Scripts\python.exe purge_staging.py
+.\.venv\Scripts\python.exe purge_staging.py 7
+```
 
 Lancer les tests :
 
