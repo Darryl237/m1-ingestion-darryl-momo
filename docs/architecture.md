@@ -9,13 +9,13 @@ API Open-Meteo --> ingest/meteo.py --> Oracle : staging --> integration --> mart
                   Airflow (planification)
 ```
 
-La chaîne est en place de l'API au mart : le DAG `ingest_meteo` enchaîne les trois chargements chaque heure.
+La chaîne est en place de l'API au mart : le DAG `ingest_meteo` enchaîne les trois chargements puis les contrôles de qualité, chaque heure.
 
 ## Organisation du dépôt
 
 | Dossier | Contenu |
 |---|---|
-| `ingest/` | `meteo.py` (collecte), `integration.py`, `mart.py`, `purge.py` |
+| `ingest/` | `meteo.py` (collecte), `integration.py`, `mart.py`, `quality.py` (contrôles), `purge.py` |
 | `tests/` | tests unitaires, un fichier par module |
 | `airflow/` | image, compose et DAG |
 | `docs/` | documentation |

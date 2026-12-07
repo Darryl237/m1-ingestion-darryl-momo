@@ -20,6 +20,7 @@ Les scripts SQL sont dans le dépôt séparé [m1-db-darryl-momo](https://github
 | Purge de `staging` | faite : 30 jours, DAG quotidien, testé |
 | Couche `integration` | faite : `meteo_observation`, chargée après chaque ingestion |
 | Couche `mart` | faite : `meteo_quotidienne`, recalculée après chaque ingestion |
+| Contrôles de qualité | faits : 7 contrôles, 4e tâche du DAG, testés avec anomalies injectées |
 
 ## Prérequis
 Windows 11, Docker Desktop (au moins 6 Go de mémoire conseillés), Python 3.11, Git, SQL Developer.
@@ -102,6 +103,12 @@ Recalculer le `mart` à la main (nécessite `MART_USER` et `MART_PASSWORD` dans 
 
 ```powershell
 .\.venv\Scripts\python.exe -m ingest.mart
+```
+
+Contrôler la qualité des trois couches (lecture seule ; code de sortie 1 si un contrôle bloquant échoue) :
+
+```powershell
+.\.venv\Scripts\python.exe -m ingest.quality
 ```
 
 Purger `staging` à la main (lignes de plus de 30 jours, ou du nombre de jours donné) :
