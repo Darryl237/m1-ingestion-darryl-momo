@@ -54,10 +54,11 @@ CHECKS = (
         FROM meteo_observation
     """),
     # Contrat avec l'API : une réponse sans $.current.time serait ignorée en silence par integration.
+    # JSON_VALUE et non JSON_EXISTS : un champ présent mais à null (ou vide) est aussi ignoré.
     Check("reponses_sans_mesure", "integration", BLOQUANT, """
         SELECT COUNT(*) FROM staging.meteo_raw
         WHERE ingested_at >= SYSTIMESTAMP - NUMTODSINTERVAL(24, 'HOUR')
-          AND NOT JSON_EXISTS(payload, '$.current.time')
+          AND JSON_VALUE(payload, '$.current.time') IS NULL
     """),
     # Rapprochement : toute mesure présente dans staging doit exister dans integration.
     Check("mesures_perdues", "integration", BLOQUANT, """
@@ -97,11 +98,20 @@ CHECKS = (
         )
     """),
     # Trous de collecte (PC éteint) : on prévient, on ne bloque pas, rien ne peut les combler.
+    # Un jour sans aucune mesure n'a pas de ligne dans le mart : on génère donc les 7 derniers jours
+    # (CONNECT BY LEVEL), pour chaque lieu depuis son premier jour, puis LEFT JOIN sur le mart.
     Check("jours_incomplets", "mart", ALERTE, f"""
-        SELECT COUNT(*) FROM meteo_quotidienne
-        WHERE jour >= TRUNC(CAST({NOW_UTC} AS DATE)) - 7
-          AND jour < TRUNC(CAST({NOW_UTC} AS DATE))
-          AND nb_observations < 24
+        SELECT COUNT(*)
+        FROM (SELECT source, latitude, longitude, MIN(jour) AS debut
+              FROM meteo_quotidienne
+              GROUP BY source, latitude, longitude) l
+        CROSS JOIN (SELECT TRUNC(CAST({NOW_UTC} AS DATE)) - LEVEL AS jour
+                    FROM dual CONNECT BY LEVEL <= 7) c
+        LEFT JOIN meteo_quotidienne q
+               ON q.source = l.source AND q.latitude = l.latitude
+              AND q.longitude = l.longitude AND q.jour = c.jour
+        WHERE c.jour >= l.debut
+          AND NVL(q.nb_observations, 0) < 24
     """),
 )
 
