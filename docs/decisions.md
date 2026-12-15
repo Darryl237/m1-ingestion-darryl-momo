@@ -30,6 +30,7 @@
 | D-26 | 2026-12-15 | Retry : réseau, 429, 5xx seulement ; 5 tentatives, délai 1 s doublé, jitter, plafond 60 s ; `Retry-After` respecté, au-delà de 60 s on abandonne | un 401 ou 404 ne guérit pas en réessayant ; l'abandon laisse le checkpoint pour reprendre plus tard | 403 (quota GitHub épuisé) n'est pas réessayé : message de l'API explicite |
 | D-27 | 2026-12-15 | Migration des checkpoints numérotée `007` ; scripts 002 à 004 de l'enseignant non repris tels quels | 002 à 005 sont déjà pris par la chaîne météo ; `github_issues_raw` existe déjà (`006`) ; `commandes_raw` viendra avec la partie 2 | colonnes de `checkpoints` identiques à celles de la fiche (`connector`, `cursor_value`, `updated_at`) |
 | D-28 | 2026-12-15 | Démonstration sur `pallets-eco/blinker` (190 objets, 4 pages) avec `state=all` | `apache/airflow` a des milliers de pages ; 60 appels par heure sans token | `GITHUB_API_URL` suffit pour changer de dépôt |
+| D-29 | 2026-12-15 | Ajout de `pytest` et `responses` (versions figées) | exigés par le TP 2 : tests sans réseau ; `responses` simule l'API | installés dans le `.venv` du dépôt, jamais sur le Python global |
 
 ## En attente
 - Lien entre les deux dépôts : sous-module Git ou liens dans les README.

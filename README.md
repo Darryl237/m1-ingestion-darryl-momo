@@ -118,10 +118,10 @@ Purger `staging` à la main (lignes de plus de 30 jours, ou du nombre de jours d
 .\.venv\Scripts\python.exe -m ingest.purge 7
 ```
 
-Lancer les tests :
+Lancer les tests (sans réseau ni base, moins de 5 secondes) :
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
 ## TP 1 : staging et ingestion (issues GitHub)
@@ -205,6 +205,7 @@ Configuration dans `.env` (voir `.env.example`) : `GITHUB_API_URL` (URL de dépa
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m ingest.github_issues
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
 ### Source utilisée
@@ -275,6 +276,21 @@ Checkpoint remis au début : `…/repos/pallets-eco/blinker/issues?per_page=50&s
 **Pourquoi un checkpoint par dépôt.** La première version vérifiait que le checkpoint commençait par l'URL de départ. Or les pages suivantes sont sous `/repositories/<id>/…` : la reprise était refusée et repartait de la page 1 (le total restait juste grâce à la contrainte d'unicité, mais rien n'était repris). La clé `github-issues:repos/<propriétaire>/<dépôt>/issues` donne un checkpoint par dépôt et rend cette vérification inutile.
 
 **Pourquoi « commit puis checkpoint ».** Si le processus meurt entre les deux, la page est rejouée et ses doublons sont rejetés par la contrainte : aucune perte. Dans l'ordre inverse, la page serait marquée faite sans être en base.
+
+### Tests (1.5)
+
+`python -m pytest -q` : 38 tests (19 anciens + 19 nouveaux), moins d'une seconde, sans réseau ni base (`responses` pour l'API, faux curseur dans `tests/fakes.py`, `time.sleep` remplacé).
+
+| Cas | Test |
+|---|---|
+| pagination sur deux pages | `test_pagination_sur_deux_pages_arret_dicte_par_l_api` |
+| 429 puis succès, `Retry-After` respecté | `test_429_puis_succes_respecte_retry_after` |
+| 401 jamais réessayé | `test_401_jamais_reessaye_et_message_de_l_api` |
+| abandon après le maximum de tentatives | `test_abandon_apres_le_maximum_de_tentatives` |
+| comptage des doublons dans `store` | `test_comptage_des_doublons_au_second_appel` |
+| commit avant checkpoint, reprise | `test_commit_avant_checkpoint_a_chaque_page`, `test_reprise_depuis_le_checkpoint_sans_refaire_la_page_1` |
+
+Contrôle de la qualité des tests : en introduisant volontairement deux bugs (retry de tout, y compris un 401 ; checkpoint écrit avant le commit), les tests correspondants échouent.
 
 ## Documentation
 - [Feuille de route](docs/feuille-de-route.md)
