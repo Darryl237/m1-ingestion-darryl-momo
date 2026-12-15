@@ -189,23 +189,92 @@ Le réseau a été coupé, puis le script relancé.
 
 ## TP 2, partie 1 : connecteur robuste (issues GitHub)
 
-Nécessite la migration `006` du dépôt SQL.
+Nécessite les migrations `006` et `007` du dépôt SQL (`007_staging_checkpoints.sql`, connexion `oracle-free-staging`, F5).
 
 ### Organisation du code
 
 | Fichier | Rôle |
 |---|---|
-| `ingest/http.py` | appels HTTP (`get`) |
+| `ingest/http.py` | appels HTTP : `get_with_retry` (timeout, 5 tentatives, backoff, `Retry-After`) |
 | `ingest/store.py` | insertion en staging : un objet par ligne, doublons comptés, commit par page |
-| `ingest/db.py` | connexion Oracle (les checkpoints y viendront) |
-| `ingest/github_issues.py` | assemble les trois (une page, comme au TP 1) |
+| `ingest/db.py` | connexion Oracle et checkpoints (`get_checkpoint`, `set_checkpoint`) |
+| `ingest/github_issues.py` | assemble les trois : pagination, commit puis checkpoint, reprise |
 
-Configuration dans `.env` (voir `.env.example`) : `GITHUB_API_URL` (URL de départ).
+Configuration dans `.env` (voir `.env.example`) : `GITHUB_API_URL` (URL de départ) et, facultatif, `GITHUB_TOKEN` (60 puis 5 000 appels par heure ; jamais dans Git).
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m ingest.github_issues
 ```
+
+### Source utilisée
+
+`pallets-eco/blinker` : 190 issues et pull requests, soit 4 pages de 50. `apache/airflow` (le dépôt du TP 1) a des milliers de pages : trop pour une démonstration complète avec 60 appels par heure. GitHub répond ici avec une pagination par curseur : seul `rel="next"` existe, pas de `rel="last"`. Les pages suivantes sont sous `/repositories/<id>/issues?...&after=<curseur>`, pas sous l'URL de départ.
+
+### Pagination (1.2)
+
+On suit `resp.links["next"]` jusqu'à ce que l'API n'en indique plus. Chaque page est insérée, commitée, puis checkpointée avant de demander la suivante. À chaque page : URL, nombre d'objets, insérées/doublons et quota restant (`X-RateLimit-Remaining`). Le jeton `after=…` est raccourci ci-dessous pour la lisibilité.
+
+```text
+page 1 : …/repos/pallets-eco/blinker/issues?per_page=50&state=all | 50 objets | 50 insérées, 0 doublons | quota restant : 43
+page 2 : …/repositories/11147893/issues?per_page=50&state=all&after=…&page=2 | 50 objets | 50 insérées, 0 doublons | quota restant : 42
+page 3 : …&after=…&page=3 | 50 objets | 50 insérées, 0 doublons | quota restant : 41
+page 4 : …&after=…&page=4 | 40 objets | 40 insérées, 0 doublons | quota restant : 40
+run 20261215T111218-6b6073af : 4 pages, 190 insérées, 0 doublons
+```
+
+Le run s'arrête parce que la page 4 n'a pas de `rel="next"`, pas à cause d'un compteur. Relancé juste après, il refait les 4 pages et sort `0 insérées, 190 doublons` : le checkpoint était revenu au début.
+
+### Retry (1.3)
+
+`get_with_retry` : timeout 10 s, 5 tentatives au maximum, délai qui double (1, 2, 4, 8 s) avec jitter (entre la moitié et la totalité du délai), plafonné à 60 s.
+
+| Cas | Comportement |
+|---|---|
+| erreur réseau, timeout | réessayé |
+| 429 | réessayé ; `Retry-After` respecté, et si l'API demande plus de 60 s on s'arrête (le checkpoint permet de relancer plus tard) |
+| 5xx | réessayé |
+| 401, 403, 404 et autres 4xx | jamais réessayé : exception avec le message de l'API (`Bad credentials`…) |
+| erreur de certificat | jamais réessayé, la vérification n'est pas contournée |
+
+### Reprise après panne (1.4)
+
+Panne simulée : un script jetable fait échouer `requests.get` (`ConnectionError`) après 2 pages ; le connecteur lui-même est le vrai, avec ses vraies attentes. Base vide pour ce dépôt au départ.
+
+```text
+page 1 : … | 50 objets | 50 insérées, 0 doublons
+page 2 : … | 50 objets | 50 insérées, 0 doublons
+WARNING erreur réseau (ConnectionError) sur …&page=3 : tentative 1/5, nouvel essai dans 0.8 s
+WARNING … tentative 2/5, nouvel essai dans 0.8 s
+WARNING … tentative 3/5, nouvel essai dans 1.6 s
+WARNING … tentative 4/5, nouvel essai dans 2.6 s
+ERROR Échec de l'ingestion (run 20261215T111406-3cbafe64)
+ingest.http.HttpError: Abandon après 5 tentatives sur …&page=3 : erreur réseau (ConnectionError)
+code de sortie : 1
+```
+
+Contenu de `checkpoints` après la panne, et lignes en base :
+
+```text
+CONNECTOR                                        CURSOR_VALUE
+github-issues:repos/pallets-eco/blinker/issues   https://api.github.com/repositories/11147893/issues?per_page=50&state=all&after=…&page=3
+100 lignes en base (pages 1 et 2)
+```
+
+Réseau rétabli, relance :
+
+```text
+INFO Reprise au checkpoint : …&page=3
+page 1 : …&page=3 | 50 objets | 50 insérées, 0 doublons
+page 2 : …&page=4 | 40 objets | 40 insérées, 0 doublons
+run 20261215T111432-30b03c0e : 2 pages, 90 insérées, 0 doublons
+```
+
+Checkpoint remis au début : `…/repos/pallets-eco/blinker/issues?per_page=50&state=all`. Total : 190 lignes et 190 `external_id` distincts, comme le run sans panne (4 pages, 190 insérées) : pas de doublon, pas de trou. La numérotation « page 1, 2 » du run de reprise compte les pages de ce run ; il a repris aux pages 3 et 4 du dépôt.
+
+**Pourquoi un checkpoint par dépôt.** La première version vérifiait que le checkpoint commençait par l'URL de départ. Or les pages suivantes sont sous `/repositories/<id>/…` : la reprise était refusée et repartait de la page 1 (le total restait juste grâce à la contrainte d'unicité, mais rien n'était repris). La clé `github-issues:repos/<propriétaire>/<dépôt>/issues` donne un checkpoint par dépôt et rend cette vérification inutile.
+
+**Pourquoi « commit puis checkpoint ».** Si le processus meurt entre les deux, la page est rejouée et ses doublons sont rejetés par la contrainte : aucune perte. Dans l'ordre inverse, la page serait marquée faite sans être en base.
 
 ## Documentation
 - [Feuille de route](docs/feuille-de-route.md)
