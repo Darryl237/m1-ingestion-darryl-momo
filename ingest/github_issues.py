@@ -12,7 +12,7 @@ import os
 import sys
 import uuid
 from datetime import datetime, timezone
-from urllib.parse import urlencode, urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 import oracledb
 from dotenv import load_dotenv
@@ -46,8 +46,15 @@ def request_headers():
 
 
 def first_page_url(base_url):
-    """URL de la première page, paramètres compris : les pages suivantes sont déjà complètes."""
-    return f"{base_url}?{urlencode(PARAMS)}"
+    """URL de la première page, paramètres compris : les pages suivantes sont déjà complètes.
+
+    Les paramètres déjà présents dans l'URL (ex. ?labels=bug) sont conservés ; les nôtres
+    (per_page, state) l'emportent en cas de doublon.
+    """
+    parts = urlparse(base_url)
+    query = dict(parse_qsl(parts.query))
+    query.update(PARAMS)
+    return urlunparse(parts._replace(query=urlencode(query)))
 
 
 def checkpoint_key(base_url):
@@ -56,7 +63,9 @@ def checkpoint_key(base_url):
     On ne compare pas les URL : GitHub renvoie ses pages suivantes sous /repositories/<id>/...,
     qui ne ressemble pas à l'URL de départ.
     """
-    return f"{SOURCE}:{urlparse(base_url).path.strip('/')}"
+    parts = urlparse(base_url)
+    suffix = f"?{parts.query}" if parts.query else ""  # un filtre différent = un autre checkpoint
+    return f"{SOURCE}:{parts.path.strip('/')}{suffix}"
 
 
 def starting_url(conn, key, start):
