@@ -124,6 +124,69 @@ Lancer les tests :
 .\.venv\Scripts\python.exe -m unittest discover -s tests
 ```
 
+## TP 1 : staging et ingestion (issues GitHub)
+
+Auteur : Darryl Momo. Nécessite la migration `006` du dépôt SQL.
+
+### API choisie
+
+- URL : `https://api.github.com/repos/apache/airflow/issues?per_page=50` (50 objets par page, sans clé : 60 appels par heure et par adresse).
+- La liste est à la racine du JSON (un tableau, pas de clé `data`).
+- Le champ qui identifie un objet est `id`, unique dans tout GitHub. `number` n'est unique que dans un dépôt.
+- La page suivante est indiquée par l'en-tête HTTP `Link` (`rel="next"`), pas dans le JSON. Cette page seule est récupérée ici.
+- L'endpoint mélange issues et pull requests : tout est stocké tel quel, le tri se fera plus tard.
+
+### Commandes
+
+Appliquer le squelette (dépôt `m1-db-darryl-momo`, connexion `oracle-free-staging`, fichier `migrations/006_staging_github_issues_raw.sql`, exécuté avec F5), puis lancer le script depuis la racine de ce dépôt :
+
+```powershell
+.\.venv\Scripts\python.exe -m ingest.github_issues
+```
+
+### Frontières du schéma
+
+| Connexion | Requête | Résultat obtenu |
+|---|---|---|
+| `oracle-free-staging` | `SELECT count(*) FROM github_issues_raw;` | `0` |
+| `oracle-free-admin` | `SELECT count(*) FROM staging.github_issues_raw;` | `0` |
+| `oracle-free-integration` | `SELECT count(*) FROM staging.github_issues_raw;` | `ORA-00942: table or view "STAGING"."GITHUB_ISSUES_RAW" does not exist` |
+
+La table existe, mais `integration` n'a reçu aucun droit dessus : Oracle répond comme si elle n'existait pas.
+
+### Trois lancements
+
+```text
+run 20261215T091840-dc8b220e : 50 insérées, 0 doublons
+run 20261215T092255-6586eb0e : 2 insérées, 48 doublons
+run 20261215T092302-d1a6ca86 : 0 insérées, 50 doublons
+```
+
+Le deuxième lancement insère 2 lignes car l'API a changé entre-temps : la page contient les 50 objets les plus récents d'un dépôt très actif, donc un nouvel objet entre dans la page, ou un objet existant change de contenu (commentaire, label, `updated_at`) et obtient un nouveau hash. Le staging accumule ces changements, c'est voulu. Le troisième lancement, 5 secondes plus tard, ne trouve plus rien de nouveau.
+
+```sql
+SELECT run_id, count(*) AS lignes, min(ingested_at) AS debut
+FROM github_issues_raw
+GROUP BY run_id
+ORDER BY debut;
+```
+
+| RUN_ID | LIGNES | DEBUT |
+|---|---|---|
+| 20261215T091840-dc8b220e | 50 | 15-DEC-26 09.18.44 GMT |
+| 20261215T092255-6586eb0e | 2 | 15-DEC-26 09.22.59 GMT |
+
+Le troisième run n'apparaît pas : il n'a rien inséré, donc aucune ligne ne porte son `run_id`. Total : 52 lignes.
+
+### Casser quelque chose (3.2)
+
+Le réseau a été coupé, puis le script relancé.
+
+- **Le script a-t-il planté ?** Oui, proprement. `requests` lève une `ConnectionError` (`Failed to resolve 'api.github.com'`, panne DNS) dans `fetch()`. `main()` l'attrape, écrit `ERROR Échec de l'ingestion (run 20261215T092829-d8170104)` avec la trace, et sort avec le code 1. Aucun message de succès n'est affiché.
+- **Qu'y a-t-il en base pour ce `run_id` ?** Rien : `SELECT count(*) FROM github_issues_raw WHERE run_id = '20261215T092829-d8170104'` renvoie `0`. L'erreur survient dans `fetch()`, avant que `store()` n'ouvre la connexion à la base. Il n'y a donc ni ligne à moitié écrite ni faux doublon.
+- **Que ferais-je demain matin en voyant l'erreur ?** Je lirais d'abord la dernière ligne de la trace pour trouver la cause : réseau (`ConnectionError`), quota GitHub (403 ou 429), ou base (`oracledb.Error`). Je vérifierais ensuite cette cause (connexion internet, nombre d'appels restants, conteneur Oracle démarré avec `docker ps`), puis je relancerais le script. Enfin je contrôlerais le nombre de lignes avec la requête `GROUP BY run_id` : comme la panne n'a rien écrit et que les doublons sont rejetés par la contrainte, la relance est sans risque.
+- **Après la remise du réseau :** `run 20261215T093449-4f294b11 : 0 insérées, 50 doublons`. Le nombre de lignes reste cohérent (52).
+
 ## Documentation
 - [Feuille de route](docs/feuille-de-route.md)
 - [Architecture](docs/architecture.md)
