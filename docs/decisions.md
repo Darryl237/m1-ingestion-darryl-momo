@@ -24,6 +24,7 @@
 | D-20 | 2026-12-07 | Structure alignée sur le modèle de l'enseignant : paquet `ingest/`, scripts SQL dans `migrations/`, dépôts `m1-ingestion-darryl-momo` et `m1-db-darryl-momo` | consigne du module | lancement par `python -m ingest.<module>` ; les lignes plus anciennes de ce tableau gardent les anciens noms de fichiers ; numéros de migration conservés (Vélib' sera la 006) |
 | D-21 | 2026-12-07 | Contrôles de qualité en requêtes SQL (`ingest/quality.py`), sans outil dédié | quelques règles sur une seule source ; aucune dépendance ni droit en plus | Great Expectations ou dbt tests à envisager si les sources et les règles se multiplient |
 | D-22 | 2026-12-07 | Deux niveaux : bloquant (la tâche échoue) et alerte ; contrôles de valeurs limités aux 24 dernières heures | un trou de collecte ne se répare pas ; une ancienne anomalie ne doit pas bloquer chaque exécution | contrôle après chargement : les données fautives restent visibles jusqu'à correction |
+| D-23 | 2026-12-15 | Connecteur GitHub découpé en `http.py`, `store.py`, `db.py` et un assembleur ; `store()` reçoit la connexion | une responsabilité par fichier (consigne du TP 2) ; permet de tester sans réseau ni base avec un faux curseur | `meteo.py` n'est pas touché (DAGs et tests) ; `db_settings()` existe dans `meteo.py` et `db.py`, à fusionner plus tard |
 
 ## En attente
 - Lien entre les deux dépôts : sous-module Git ou liens dans les README.
