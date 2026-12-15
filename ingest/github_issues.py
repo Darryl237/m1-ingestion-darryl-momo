@@ -1,22 +1,26 @@
 """Connecteur GitHub issues vers staging.github_issues_raw.
 
 Ce module ne fait qu'assembler : ingest.http (réseau), ingest.store (insertion)
-et ingest.db (connexion Oracle). La table est créée par la migration 006 du dépôt SQL.
+et ingest.db (connexion Oracle, checkpoints). La table est créée par la migration 006
+du dépôt SQL, la table des checkpoints par la migration 007.
+
+Pagination : on suit l'en-tête Link (rel="next") jusqu'à ce que l'API n'en indique plus.
+Après chaque page : insertion, commit, puis checkpoint (dans cet ordre, jamais l'inverse).
 """
 import logging
 import os
 import sys
 import uuid
 from datetime import datetime, timezone
+from urllib.parse import urlencode, urlparse
 
 import oracledb
-import requests
 from dotenv import load_dotenv
 
 from ingest import db, http, store
 
-SOURCE = "github-issues"
-PARAMS = {"per_page": 50}
+SOURCE = "github-issues"  # nom de la source (colonne source) et préfixe de la clé du checkpoint
+PARAMS = {"per_page": 50, "state": "all"}  # state=all : issues ouvertes ET fermées
 HEADERS = {"Accept": "application/vnd.github+json"}
 
 log = logging.getLogger("ingest.github_issues")
@@ -32,9 +36,63 @@ def api_url():
         ) from None
 
 
-def fetch(url):
-    """Appelle l'API et renvoie la liste des objets (une page de 50)."""
-    return http.get(url, params=PARAMS, headers=HEADERS).json()
+def request_headers():
+    """En-têtes de requête. Le token (facultatif, dans .env) passe de 60 à 5000 appels/heure."""
+    headers = dict(HEADERS)
+    token = os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
+def first_page_url(base_url):
+    """URL de la première page, paramètres compris : les pages suivantes sont déjà complètes."""
+    return f"{base_url}?{urlencode(PARAMS)}"
+
+
+def checkpoint_key(base_url):
+    """Clé du checkpoint : un par dépôt suivi (github-issues:repos/<proprietaire>/<depot>/issues).
+
+    On ne compare pas les URL : GitHub renvoie ses pages suivantes sous /repositories/<id>/...,
+    qui ne ressemble pas à l'URL de départ.
+    """
+    return f"{SOURCE}:{urlparse(base_url).path.strip('/')}"
+
+
+def starting_url(conn, key, start):
+    """Où commencer : au checkpoint s'il pointe ailleurs que le début, sinon à la première page."""
+    cursor = db.get_checkpoint(conn, key)
+    if cursor and cursor != start:
+        log.info("Reprise au checkpoint : %s", cursor)
+        return cursor
+    return start
+
+
+def ingest(conn, base_url, run_id):
+    """Pagine jusqu'au bout. Renvoie (pages, insérées, doublons)."""
+    headers = request_headers()
+    key = checkpoint_key(base_url)
+    start = first_page_url(base_url)
+    url = starting_url(conn, key, start)
+    pages = inserees = doublons = 0
+    while url:
+        resp = http.get_with_retry(url, headers=headers)
+        items = resp.json()
+        ins, dup = store.store(conn, items, SOURCE, url, run_id)  # insère puis COMMIT
+        next_url = resp.links.get("next", {}).get("url")  # absent sur la dernière page
+        # Le checkpoint vient APRÈS le commit : une panne entre les deux fait rejouer
+        # la page (doublons rattrapés par la contrainte), jamais perdre une page.
+        # Fin de pagination : on remet le checkpoint au début pour le prochain run.
+        db.set_checkpoint(conn, key, next_url or start)
+        pages += 1
+        inserees += ins
+        doublons += dup
+        log.info(
+            "page %d : %s | %d objets | %d insérées, %d doublons | quota restant : %s",
+            pages, url, len(items), ins, dup, resp.headers.get("X-RateLimit-Remaining", "?"),
+        )
+        url = next_url
+    return pages, inserees, doublons
 
 
 def main():
@@ -42,14 +100,13 @@ def main():
     load_dotenv()
     run_id = f"{datetime.now(timezone.utc):%Y%m%dT%H%M%S}-{uuid.uuid4().hex[:8]}"
     try:
-        url = api_url()
-        items = fetch(url)
+        base_url = api_url()
         with db.connect() as conn:
-            inserees, doublons = store.store(conn, items, SOURCE, url, run_id)
-    except (requests.RequestException, oracledb.Error, RuntimeError):
+            pages, inserees, doublons = ingest(conn, base_url, run_id)
+    except (http.HttpError, oracledb.Error, RuntimeError):  # HttpError est un RuntimeError
         log.exception("Échec de l'ingestion (run %s)", run_id)
         return 1
-    log.info("run %s : %d insérées, %d doublons", run_id, inserees, doublons)
+    log.info("run %s : %d pages, %d insérées, %d doublons", run_id, pages, inserees, doublons)
     return 0
 
 
