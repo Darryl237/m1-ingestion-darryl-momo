@@ -126,7 +126,7 @@ Lancer les tests :
 
 ## TP 1 : staging et ingestion (issues GitHub)
 
-Auteur : Darryl Momo. Nécessite la migration `006` du dépôt SQL.
+Auteur : Darryl Momo. Nécessite la migration `006` du dépôt SQL. Cette section décrit l'état du TP 1 (une seule page) ; depuis le TP 2 le connecteur est découpé en modules et pagine jusqu'au bout (voir plus bas).
 
 ### API choisie
 
@@ -186,6 +186,26 @@ Le réseau a été coupé, puis le script relancé.
 - **Qu'y a-t-il en base pour ce `run_id` ?** Rien : `SELECT count(*) FROM github_issues_raw WHERE run_id = '20261215T092829-d8170104'` renvoie `0`. L'erreur survient dans `fetch()`, avant que `store()` n'ouvre la connexion à la base. Il n'y a donc ni ligne à moitié écrite ni faux doublon.
 - **Que ferais-je demain matin en voyant l'erreur ?** Je lirais d'abord la dernière ligne de la trace pour trouver la cause : réseau (`ConnectionError`), quota GitHub (403 ou 429), ou base (`oracledb.Error`). Je vérifierais ensuite cette cause (connexion internet, nombre d'appels restants, conteneur Oracle démarré avec `docker ps`), puis je relancerais le script. Enfin je contrôlerais le nombre de lignes avec la requête `GROUP BY run_id` : comme la panne n'a rien écrit et que les doublons sont rejetés par la contrainte, la relance est sans risque.
 - **Après la remise du réseau :** `run 20261215T093449-4f294b11 : 0 insérées, 50 doublons`. Le nombre de lignes reste cohérent (52).
+
+## TP 2, partie 1 : connecteur robuste (issues GitHub)
+
+Nécessite la migration `006` du dépôt SQL.
+
+### Organisation du code
+
+| Fichier | Rôle |
+|---|---|
+| `ingest/http.py` | appels HTTP (`get`) |
+| `ingest/store.py` | insertion en staging : un objet par ligne, doublons comptés, commit par page |
+| `ingest/db.py` | connexion Oracle (les checkpoints y viendront) |
+| `ingest/github_issues.py` | assemble les trois (une page, comme au TP 1) |
+
+Configuration dans `.env` (voir `.env.example`) : `GITHUB_API_URL` (URL de départ).
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m ingest.github_issues
+```
 
 ## Documentation
 - [Feuille de route](docs/feuille-de-route.md)
