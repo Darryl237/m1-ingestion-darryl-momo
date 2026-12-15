@@ -279,7 +279,7 @@ Checkpoint remis au début : `…/repos/pallets-eco/blinker/issues?per_page=50&s
 
 ### Tests (1.5)
 
-`python -m pytest -q` : 36 tests (19 anciens + 17 nouveaux), moins d'une seconde, sans réseau ni base (`responses` pour l'API, faux curseur dans `tests/fakes.py`, `time.sleep` remplacé).
+`python -m pytest -q` : 38 tests (19 anciens + 19 nouveaux), moins d'une seconde, sans réseau ni base (`responses` pour l'API, faux curseur dans `tests/fakes.py`, `time.sleep` remplacé).
 
 | Cas | Test |
 |---|---|

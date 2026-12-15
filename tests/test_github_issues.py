@@ -103,3 +103,17 @@ def test_le_token_est_ajoute_seulement_s_il_existe(monkeypatch):
 
     monkeypatch.setenv("GITHUB_TOKEN", "faux-token-de-test")
     assert github_issues.request_headers()["Authorization"] == "Bearer faux-token-de-test"
+
+
+def test_parametres_deja_presents_dans_l_url_sont_conserves():
+    url = github_issues.first_page_url("https://api.exemple.test/repos/acme/proj/issues?labels=bug")
+
+    assert url == "https://api.exemple.test/repos/acme/proj/issues?labels=bug&per_page=50&state=all"
+    assert url.count("?") == 1  # un seul "?" : le filtre n'est pas corrompu
+
+
+def test_un_filtre_different_a_son_propre_checkpoint():
+    sans_filtre = github_issues.checkpoint_key(BASE)
+    avec_filtre = github_issues.checkpoint_key(BASE + "?labels=bug")
+
+    assert sans_filtre != avec_filtre
