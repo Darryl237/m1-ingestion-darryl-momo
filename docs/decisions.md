@@ -31,6 +31,9 @@
 | D-27 | 2026-12-15 | Migration des checkpoints numérotée `007` ; scripts 002 à 004 de l'enseignant non repris tels quels | 002 à 005 sont déjà pris par la chaîne météo ; `github_issues_raw` existe déjà (`006`) ; `commandes_raw` viendra avec la partie 2 | colonnes de `checkpoints` identiques à celles de la fiche (`connector`, `cursor_value`, `updated_at`) |
 | D-28 | 2026-12-15 | Démonstration sur `pallets-eco/blinker` (190 objets, 4 pages) avec `state=all` | `apache/airflow` a des milliers de pages ; 60 appels par heure sans token | `GITHUB_API_URL` suffit pour changer de dépôt |
 | D-29 | 2026-12-15 | Ajout de `pytest` et `responses` (versions figées) | exigés par le TP 2 : tests sans réseau ; `responses` simule l'API | installés dans le `.venv` du dépôt, jamais sur le Python global |
+| D-30 | 2026-12-15 | Source du TP 3 : arbres de Paris (API Opendatasoft) à la place des issues GitHub | GitHub est trop propre pour illustrer la vérification de qualité ; ce jeu a des zéros à la place d'inconnu, des valeurs aberrantes, des vides et des libellés collés | échantillon des 20 600 plus petits `idbase` : biais de sélection, proportions non généralisables |
+| D-31 | 2026-12-15 | Pagination par clé (`idbase > curseur`, tri par `idbase`), checkpoint = dernier `idbase` | l'API refuse `offset + limit > 10 000` sur 220 276 lignes ; les identifiants ont des trous | `ARBRES_MAX_PAGES` limite un run, le suivant continue |
+| D-32 | 2026-12-15 | `store()` paramétré par `table` et `id_field` plutôt que copié | un seul code à maintenir ; valeurs par défaut = connecteur GitHub, 38 anciens tests inchangés | le nom de table n'est pas une variable liée : validé par `isidentifier()` |
 
 ## En attente
 - Lien entre les deux dépôts : sous-module Git ou liens dans les README.

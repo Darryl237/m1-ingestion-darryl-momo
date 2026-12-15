@@ -292,6 +292,46 @@ Checkpoint remis au début : `…/repos/pallets-eco/blinker/issues?per_page=50&s
 
 Contrôle de la qualité des tests : en introduisant volontairement deux bugs (retry de tout, y compris un 401 ; checkpoint écrit avant le commit), les tests correspondants échouent.
 
+## Arbres de Paris : source sale pour le TP 3
+
+Nécessite les migrations `007` (checkpoints) et `008` (`008_staging_arbres_raw.sql`, connexion `oracle-free-staging`, F5) du dépôt SQL.
+
+### Pourquoi cette source
+
+L'API GitHub est propre : elle ne permet pas d'illustrer la vérification de qualité. Le jeu `les-arbres` de la Ville de Paris (220 276 arbres, API Opendatasoft publique, sans clé) contient de vrais défauts : hauteur ou circonférence à 0 à la place de « inconnu », hauteurs de plus de 100 m, espèce ou stade vides, libellés collés (`Jeune (arbre)Adulte`), `arrondissement` mélangeant arrondissements, départements et bois.
+
+### Pagination par clé
+
+L'API refuse `offset + limit > 10 000` (erreur `InvalidRESTParameterError`). Le connecteur trie donc par `idbase` et demande `where idbase > <curseur>` : le checkpoint (`paris-arbres`) contient le dernier `idbase` traité. Les identifiants ont des trous (arbres supprimés) ; un calcul « dernier + 1 » s'arrêterait au premier trou, pas `>`. La pagination s'arrête sur une page vide, et le checkpoint repart alors à 0.
+
+| Fichier | Rôle |
+|---|---|
+| `ingest/arbres.py` | assemble `http`, `store`, `db` : page par clé, commit puis checkpoint, reprise |
+| `ingest/store.py` | rendu réutilisable : paramètres `table` et `id_field` (nom de table validé contre l'injection SQL) |
+
+Configuration dans `.env` (voir `.env.example`) : `PARIS_ARBRES_URL` et `ARBRES_MAX_PAGES` (pages par exécution, 200 = 20 000 arbres).
+
+```powershell
+.\.venv\Scripts\python.exe -m ingest.arbres
+```
+
+### Vérifié sur la vraie base
+
+- Run de 3 pages : 300 insérées, checkpoint = 100383 = dernier `idbase`.
+- Second run : `Reprise au checkpoint : idbase > 100383`, 300 insérées, 0 doublons, 600 lignes pour 600 arbres.
+- Chargement final : 20 600 lignes pour 20 600 arbres distincts.
+
+| Défaut (échantillon de 20 600) | Lignes | Part | Jeu complet |
+|---|---|---|---|
+| hauteur à 0 | 949 | 4,6 % | 9,1 % |
+| circonférence à 0 | 291 | 1,4 % | 7,7 % |
+| espèce vide | 436 | 2,1 % | 2,2 % |
+| stade vide | 4 048 | 19,6 % | 16,5 % |
+
+L'échantillon est formé des 20 600 plus petits `idbase`, pas d'un tirage au hasard : ses proportions ne se généralisent pas à tout Paris.
+
+Tests : `python -m pytest -q`, 49 tests sans réseau ni base (8 pour `arbres.py`, 3 pour `store`).
+
 ## Documentation
 - [Feuille de route](docs/feuille-de-route.md)
 - [Architecture](docs/architecture.md)
