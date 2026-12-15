@@ -16,6 +16,7 @@ class FakeCursor:
         self.conn = conn
 
     def execute(self, sql, params=None):
+        self.conn.requetes.append(sql)
         source, _endpoint, external_id, _run_id, _payload, payload_hash = params
         cle = (source, external_id, payload_hash)
         if self.conn.fail_with is not None:
@@ -36,6 +37,7 @@ class FakeConn:
 
     def __init__(self, fail_with=None):
         self.lignes = set()
+        self.requetes = []
         self.evenements = []
         self.fail_with = fail_with
 

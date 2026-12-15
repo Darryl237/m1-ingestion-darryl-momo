@@ -36,3 +36,28 @@ def test_une_autre_erreur_oracle_n_est_pas_avalee():
     with pytest.raises(oracledb.IntegrityError):
         store.store(conn, ITEMS, "src", "https://x/", "run-1")
     assert conn.evenements == []  # pas de commit sur un échec
+
+ARBRES = [{"idbase": 292946, "hauteurenm": 7}, {"idbase": 295763, "hauteurenm": 12}]
+
+
+def test_lit_l_identifiant_dans_le_champ_demande():
+    conn = FakeConn()
+
+    # sans id_field, store chercherait "id" et lèverait KeyError : les arbres n'ont que "idbase"
+    assert store.store(conn, ARBRES, "paris-arbres", "https://x/", "run-1", id_field="idbase") == (2, 0)
+    assert ("paris-arbres", "292946", store.compute_hash(ARBRES[0])) in conn.lignes
+
+
+def test_insere_dans_la_table_demandee():
+    conn = FakeConn()
+    store.store(conn, ARBRES, "paris-arbres", "https://x/", "run-1", table="arbres_raw", id_field="idbase")
+
+    assert all("INSERT INTO arbres_raw " in sql for sql in conn.requetes)
+
+
+def test_un_nom_de_table_dangereux_est_refuse_avant_toute_insertion():
+    conn = FakeConn()
+
+    with pytest.raises(ValueError):
+        store.store(conn, ARBRES, "src", "https://x/", "run-1", table="x; DROP TABLE y", id_field="idbase")
+    assert conn.requetes == [] and conn.evenements == []  # rien exécuté, pas de commit
