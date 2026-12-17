@@ -31,6 +31,14 @@ ORDER BY c.updated_at, c.id
 LIMIT %s
 """
 
+# Intervalle [start, end[ : la borne de fin est exclue, deux jours voisins ne se chevauchent pas.
+BETWEEN_SQL = """
+SELECT to_jsonb(c)
+FROM commandes c
+WHERE c.updated_at >= %s::timestamptz AND c.updated_at < %s::timestamptz
+ORDER BY c.updated_at, c.id
+"""
+
 log = logging.getLogger("ingest.pg_commandes")
 
 
@@ -47,6 +55,12 @@ def fetch_batch(pg, watermark, limit=TAILLE_LOT):
     if not lignes:
         return [], watermark
     return [commande for commande, _ in lignes], lignes[-1][1].isoformat()
+
+
+def fetch_between(pg, start, end):
+    """Commandes modifiées dans [start, end[. L'appelant choisit les dates : c'est rejouable."""
+    lignes = pg.execute(BETWEEN_SQL, (start.isoformat(), end.isoformat())).fetchall()
+    return [commande for (commande,) in lignes]
 
 
 def ingest(pg, conn, run_id, limit=TAILLE_LOT):

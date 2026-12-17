@@ -429,6 +429,18 @@ Après le deuxième passage : 2 025 lignes pour 2 005 commandes (une ligne par v
 
 **Suppressions :** après `DELETE FROM commandes WHERE id = 1`, le passage lit 0 ligne et la commande 1 reste dans `commandes_raw`. Le watermark ne voit que les lignes existantes. Pour détecter une suppression : une suppression logique (colonne `deleted_at`, qui change `updated_at`), un trigger qui trace l'identifiant supprimé, une capture des changements (CDC, par exemple Debezium) ou une comparaison périodique des identifiants.
 
+## TP 4 : connecteurs par intervalle
+
+Un connecteur orchestrable reçoit sa date et ne lit jamais l'heure courante.
+
+| Source | Fonction | Rejouable ? |
+|---|---|---|
+| Open-Meteo | `meteo_jour.fetch_day(lieu, lat, lon, jour)` | oui, sur environ 90 jours |
+| PostgreSQL | `pg_commandes.fetch_between(pg, debut, fin)` | en partie : la table ne garde que la dernière version d'une commande |
+| Arbres de Paris | aucune | non : le jeu n'a pas de date, on ne peut rejouer que ce qui est en staging |
+
+Le watermark (`python -m ingest.pg_commandes`) reste disponible pour l'exécution à la main.
+
 ## Documentation
 - [Feuille de route](docs/feuille-de-route.md)
 - [Architecture](docs/architecture.md)
