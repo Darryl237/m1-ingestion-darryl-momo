@@ -469,6 +469,43 @@ attendre_oracle -> extraire_meteo, extraire_commandes -> valider -> charger_stag
 
 Panne d'essai : `docker exec airflow airflow variables set simulate_failure true`, puis remettre `false`.
 
+### Démonstrations (exécutées le 2026-12-17)
+
+**Run normal, puis relance.** Run planifié : 138 lignes lues, 72 mesures météo insérées. Après un Clear sans nouveauté : 0 insérée, branche `rien_a_charger`.
+
+**Panne.** `simulate_failure=true` : 4 essais, puis `extraire_meteo` et `extraire_commandes` en `failed`, le reste en `upstream_failed`, une ligne par tâche dans `alertes.log`. Variable remise à `false`, puis Clear : le run réussit sur le même intervalle. Une vraie coupure réseau s'est aussi produite : les essais ont échoué et `dagrun_timeout` a fermé le run au bout d'une heure.
+
+**Backfill de 7 jours.**
+
+```
+docker exec airflow airflow backfill create --dag-id pipeline_meteo_commandes --from-date 2026-12-10 --to-date 2026-12-16 --reprocess-behavior completed --max-active-runs 1
+```
+
+| Table | Avant | Après le 1er | Après le 2e |
+|---|---|---|---|
+| `staging.meteo_raw` | 180 | 540 | 540 |
+| `staging.commandes_raw` | 2025 | 2025 | 2025 |
+| `integration.meteo_observation` | 177 | 529 | 529 |
+| `integration.commande` | 2005 | 2005 | 2005 |
+| `mart.meteo_quotidienne` | 11 | 25 | 25 |
+
+`--max-active-runs 1` est nécessaire : un backfill a sa propre limite et ignore le `max_active_runs` du DAG (constaté : 7 runs démarrés à la même seconde).
+
+### Question : commande créée le 5 décembre, modifiée le 8
+
+- **Quel run la prend ?** Celui du **8** (intervalle du 8 à 00:00 au 9 à 00:00) : l'extraction filtre sur `updated_at`. Vérifié : absente de l'intervalle du 5, présente dans celui du 8.
+- **Combien de lignes dans `integration.commande` ?** **Une** : la clé primaire est l'identifiant de commande, et le `MERGE` garde la version la plus récente.
+- **Et en staging ?** Une version (celle du 8), ou deux si la version du 5 avait été captée avant la modification. Un backfill du 5 ne peut plus la retrouver : la source ne garde que la dernière version.
+
+### Graphe du DAG
+
+```mermaid
+graph LR
+  attendre_oracle --> extraire_meteo & extraire_commandes --> valider --> charger_staging --> nouvelles_donnees
+  nouvelles_donnees --> integrer --> publier_mart --> rapport
+  nouvelles_donnees --> rien_a_charger --> rapport
+```
+
 ## Documentation
 - [Feuille de route](docs/feuille-de-route.md)
 - [Architecture](docs/architecture.md)
