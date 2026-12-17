@@ -319,7 +319,7 @@ Configuration dans `.env` (voir `.env.example`) : `PARIS_ARBRES_URL` et `ARBRES_
 
 - Run de 3 pages : 300 insérées, checkpoint = 100383 = dernier `idbase`.
 - Second run : `Reprise au checkpoint : idbase > 100383`, 300 insérées, 0 doublons, 600 lignes pour 600 arbres.
-- Chargement final : 20 600 lignes pour 20 600 arbres distincts.
+- Chargement avant les règles de qualité : 20 600 lignes pour 20 600 arbres distincts (purgées puis rechargées au TP 3, voir ci-dessous).
 
 | Défaut (échantillon de 20 600) | Lignes | Part | Jeu complet |
 |---|---|---|---|
@@ -331,6 +331,28 @@ Configuration dans `.env` (voir `.env.example`) : `PARIS_ARBRES_URL` et `ARBRES_
 L'échantillon est formé des 20 600 plus petits `idbase`, pas d'un tirage au hasard : ses proportions ne se généralisent pas à tout Paris.
 
 Tests : `python -m pytest -q`, 49 tests sans réseau ni base (8 pour `arbres.py`, 3 pour `store`).
+
+## TP 3 : du staging au mart
+
+Source : les arbres de Paris (section précédente). Une branche par tâche : `feature/verifier`, `feature/ranger`, `feature/repondre`.
+
+### Tâche 1 : vérifier
+
+Chaque arbre passe devant quatre règles (`ingest/verifier.py`) **avant** d'entrer en staging. Conforme : `arbres_raw`. Refusé : `arbres_rejets`, entier, avec toutes ses raisons (migrations `008` et `009`). On ne jette rien.
+
+| Règle | Type | Refus observés |
+|---|---|---|
+| `espece` non vide | champ obligatoire | 432 |
+| `hauteurenm` entre 1 et 40 | type et borne (la source écrit 0 pour « inconnu ») | 927 |
+| `circonferenceencm` entre 1 et 1 000 | type et borne | 273 |
+| `remarquable` dans OUI, NON | liste de valeurs permises | 1 383 |
+
+Sur 20 000 arbres : **17 893 conformes, 2 107 refusés** (10,5 %), dont 760 avec plusieurs défauts. Contrôle indépendant en SQL : 0 défaut dans `arbres_raw`. `stadedeveloppement` n'est pas une règle : vide pour environ un arbre sur cinq, il aurait écarté trop de données pour un champ sans effet sur la question posée.
+
+```powershell
+.\.venv\Scripts\python.exe -m ingest.arbres        # charge et trie ARBRES_MAX_PAGES pages
+.\.venv\Scripts\python.exe -m ingest.demo_rejets   # 6 faux arbres, tous refusés (source « fausses-donnees »)
+```
 
 ## Documentation
 - [Feuille de route](docs/feuille-de-route.md)

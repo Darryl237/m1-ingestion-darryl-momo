@@ -1,7 +1,7 @@
 """Règles de qualité : un test par règle, bornes incluses, raisons cumulées."""
 import pytest
 
-from ingest import verifier
+from ingest import arbres, demo_rejets, verifier
 
 BON = {"idbase": 1, "espece": "platanoides", "hauteurenm": 12, "circonferenceencm": 128, "remarquable": "NON"}
 
@@ -45,3 +45,8 @@ def test_un_champ_absent_est_rejete_comme_un_champ_vide():
     del arbre["espece"]
 
     assert len(verifier.verifier(arbre)) == 1
+
+def test_les_faux_arbres_de_la_demonstration_sont_tous_refuses():
+    conformes, refuses = arbres.trier(demo_rejets.FAUX)
+
+    assert conformes == [] and len(refuses) == len(demo_rejets.FAUX)
