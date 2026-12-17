@@ -15,12 +15,16 @@ from ingest import commandes, db, integration, mart, meteo, meteo_jour, pg_comma
 REGLES = {"meteo": validation_jour.raisons_meteo, "commandes": validation_jour.raisons_commande}
 
 
-def intervalle(debut, run_after):
-    """[00:00, 00:00 le lendemain[ UTC. Un déclenchement manuel sans intervalle prend la veille de run_after."""
-    if debut is None:
-        debut = run_after - timedelta(days=1)
-    debut = debut.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-    return debut, debut + timedelta(days=1)
+def intervalle(logical_date, run_after):
+    """[00:00, 00:00 le lendemain[ UTC : le jour de la date logique du run.
+
+    Planifié ou backfill : la date logique est le jour à traiter. Déclenché à la main : la date
+    choisie, sinon (ou si ce jour n'est pas terminé au moment du run) la veille.
+    """
+    jour = (logical_date or run_after).astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    if jour + timedelta(days=1) > run_after:
+        jour -= timedelta(days=1)
+    return jour, jour + timedelta(days=1)
 
 
 def _ecrire(dossier, nom, contenu):

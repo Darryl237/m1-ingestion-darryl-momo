@@ -455,6 +455,20 @@ attendre_oracle -> extraire_meteo, extraire_commandes -> valider -> charger_stag
 - Entre les tâches : des fichiers dans `airflow/data/<dag>/<jour>/` ; XCom ne porte que des chemins et des compteurs.
 - Tables commandes : migrations 015 à 018 du dépôt SQL.
 
+### Fiabilité
+
+| Réglage | Valeur | Pourquoi |
+|---|---|---|
+| `retries` | 3 | une coupure réseau courte se répare sans intervention |
+| `retry_delay` + recul exponentiel | 30 s, ~1 min, ~2 min (10 min au plus) | laisse à la source le temps de revenir |
+| `execution_timeout` | 10 min | une tâche bloquée est tuée, elle ne reste pas « running » |
+| `dagrun_timeout` | 1 h | un run entier ne dépasse pas sa fenêtre |
+| `max_active_runs` | 1 | pas d'écritures concurrentes |
+| capteur Oracle | `reschedule`, toutes les 30 s, 10 min au plus | libère le worker pendant l'attente |
+| `on_failure_callback` | `airflow/data/alertes.log` | une ligne par échec définitif |
+
+Panne d'essai : `docker exec airflow airflow variables set simulate_failure true`, puis remettre `false`.
+
 ## Documentation
 - [Feuille de route](docs/feuille-de-route.md)
 - [Architecture](docs/architecture.md)
