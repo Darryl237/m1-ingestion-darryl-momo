@@ -354,6 +354,20 @@ Sur 20 000 arbres : **17 893 conformes, 2 107 refusés** (10,5 %), dont 760 avec
 .\.venv\Scripts\python.exe -m ingest.demo_rejets   # 6 faux arbres, tous refusés (source « fausses-donnees »)
 ```
 
+### Tâche 2 : ranger
+
+**Clé métier : l'arbre**, identifié par `idbase`. Il n'existe qu'une fois dans `integration.arbre` (contrainte `UNIQUE`). `idemplacement` a été écarté : il désigne l'emplacement, où plusieurs arbres peuvent se succéder.
+
+`integration.arbre` (migration `011`) a des colonnes typées, des `NOT NULL` et des `CHECK` qui répètent les règles de la tâche 1. `integration` lit `staging.arbres_raw` (migration `010`), pas les rejets.
+
+`ingest/arbres_integration.py` : `JSON_TABLE` type les champs, `ROW_NUMBER` garde la dernière version de chaque `idbase`, `MERGE` n'écrit que ce qui a changé. Nettoyage : apostrophes doublées de la variété simplifiées ; stade `Jeune (arbre)` en `Jeune` et `Jeune (arbre)Adulte` en `Jeune adulte` (interprétation du libellé accolé).
+
+```powershell
+.\.venv\Scripts\python.exe -m ingest.arbres_integration
+```
+
+Vérifié : premier passage 17 893 lignes créées, second passage 0. Un arbre d'essai en deux versions (hauteur 5 puis 9) a donné une seule ligne, avec 9 ; il a ensuite été retiré.
+
 ## Documentation
 - [Feuille de route](docs/feuille-de-route.md)
 - [Architecture](docs/architecture.md)

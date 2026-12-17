@@ -36,6 +36,8 @@
 | D-32 | 2026-12-15 | `store()` paramétré par `table` et `id_field` plutôt que copié | un seul code à maintenir ; valeurs par défaut = connecteur GitHub, 38 anciens tests inchangés | le nom de table n'est pas une variable liée : validé par `isidentifier()` |
 | D-33 | 2026-12-17 | Quatre règles : espèce obligatoire, hauteur 1 à 40 m, circonférence 1 à 1 000 cm, `remarquable` OUI ou NON | défauts mesurés sur la source avant de choisir ; 10,5 % de refus | `stadedeveloppement` écarté (19,6 % de vides) ; la suite ne porte que sur les arbres conformes |
 | D-34 | 2026-12-17 | Vérification dans le connecteur, avant le staging ; refus dans `arbres_rejets` avec toutes les raisons | énoncé du TP 3 ; rien n'est perdu et le motif est lisible | le curseur avance sur le dernier arbre de la page, refusé ou non |
+| D-35 | 2026-12-17 | Clé métier : `idbase` (un arbre = une ligne) | identifiant stable de l'arbre dans la source | `idemplacement` désigne l'emplacement, pas l'arbre |
+| D-36 | 2026-12-17 | `MERGE` avec `raw_id <=` et comparaison colonne par colonne (`DECODE`) | idempotent, et une règle de nettoyage corrigée est répercutée au passage suivant | un arbre devenu non conforme garde sa dernière version conforme |
 
 ## En attente
 - Lien entre les deux dépôts : sous-module Git ou liens dans les README.
