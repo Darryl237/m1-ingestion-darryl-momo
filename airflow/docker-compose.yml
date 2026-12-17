@@ -7,13 +7,16 @@ services:
       - "127.0.0.1:8090:8080"     # http://localhost:8090 (8080 est déjà pris)
     env_file:
       - ../.env                    # ORACLE_USER / ORACLE_PASSWORD (fichier ignoré par Git)
+      - ./.env                     # valeurs propres au conteneur (PG_DSN) : lues en dernier, elles priment
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"        # pas de DAG d'exemple
       ORACLE_DSN: "oracle-free:1521/FREEPDB1"      # adresse de la base vue du conteneur (prime sur le .env)
       PYTHONPATH: "/opt/airflow/include"           # pour que les DAG trouvent le paquet ingest
+      AIRFLOW_VAR_METEO_COMMANDES_CONFIG: '{"lieux": {"paris": [48.85, 2.35], "lyon": [45.76, 4.84], "marseille": [43.30, 5.37]}}'
     volumes:
       - airflow_home:/opt/airflow  # base interne, journaux et mot de passe conservés
       - ./dags:/opt/airflow/dags   # tes DAG, modifiables depuis Windows
+      - ./data:/opt/airflow/data   # fichiers des runs et alertes, lisibles depuis Windows
       - ../ingest:/opt/airflow/include/ingest:ro    # le paquet ingest, en lecture seule
     networks:
       - ingest-net

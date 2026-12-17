@@ -441,6 +441,20 @@ Un connecteur orchestrable reçoit sa date et ne lit jamais l'heure courante.
 
 Le watermark (`python -m ingest.pg_commandes`) reste disponible pour l'exécution à la main.
 
+### Pipeline `pipeline_meteo_commandes`
+
+```
+attendre_oracle -> extraire_meteo, extraire_commandes -> valider -> charger_staging
+  -> nouvelles_donnees -> integrer -> publier_mart -> rapport
+                       -> rien_a_charger ----------> rapport
+```
+
+- Planification : une fois par jour à 00:00 UTC, chaque run traite la journée de son intervalle.
+- Lancer : copier `airflow/.env.example` en `airflow/.env`, `docker network create ingest-net` (une fois), puis `docker compose up -d --build` dans `airflow/`. Interface : http://localhost:8090.
+- Lieux météo : Variable `meteo_commandes_config` (JSON). Adresse de PostgreSQL : `PG_DSN` de `airflow/.env`.
+- Entre les tâches : des fichiers dans `airflow/data/<dag>/<jour>/` ; XCom ne porte que des chemins et des compteurs.
+- Tables commandes : migrations 015 à 018 du dépôt SQL.
+
 ## Documentation
 - [Feuille de route](docs/feuille-de-route.md)
 - [Architecture](docs/architecture.md)
