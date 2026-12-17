@@ -510,5 +510,6 @@ graph LR
 - [Feuille de route](docs/feuille-de-route.md)
 - [Architecture](docs/architecture.md)
 - [Exploitation et dépannage](docs/exploitation.md)
+- [Runbook : le DAG a échoué](docs/runbook-panne.md)
 - [Décisions](docs/decisions.md)
 - [Méthode de travail Git](docs/workflow-git.md)
