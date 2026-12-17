@@ -18,10 +18,11 @@ from datetime import datetime, timezone
 import oracledb
 from dotenv import load_dotenv
 
-from ingest import db, http, store
+from ingest import db, http, store, verifier 
 
 SOURCE = "paris-arbres"  # colonne source et clé du checkpoint
 TABLE = "arbres_raw"
+TABLE_REJETS = "arbres_rejets"
 ID_FIELD = "idbase"
 PAGE_SIZE = 100  # maximum accepté par l'API
 
@@ -52,31 +53,48 @@ def max_pages():
     return int(raw) if raw else None
 
 
+def trier(items):
+    """Sépare une page en (conformes, refusés). Un refusé est un couple (arbre, [raisons])."""
+    conformes, refuses = [], []
+    for arbre in items:
+        raisons = verifier.verifier(arbre)
+        if raisons:
+            refuses.append((arbre, raisons))
+        else:
+            conformes.append(arbre)
+    return conformes, refuses
+
+
 def ingest(conn, base_url, run_id, limit_pages=None):
-    """Pagine par clé. Renvoie (pages, insérées, doublons)."""
+    """Pagine par clé, vérifie, puis range. Renvoie (pages, insérées, doublons, refusés)."""
     cursor = db.get_checkpoint(conn, SOURCE) or "0"
     if cursor != "0":
         log.info("Reprise au checkpoint : idbase > %s", cursor)
-    pages = inserees = doublons = 0
+    pages = inserees = doublons = rejets = 0
     while limit_pages is None or pages < limit_pages:
         resp = http.get_with_retry(base_url, params=page_params(cursor))
         items = resp.json()["results"]
         if not items:  # plus aucun arbre après le curseur : le jeu est terminé
             db.set_checkpoint(conn, SOURCE, "0")  # le prochain run repartira du début
             break
+        conformes, refuses = trier(items)  # les règles AVANT l'entrée en staging
         ins, dup = store.store(
-            conn, items, SOURCE, resp.url, run_id, table=TABLE, id_field=ID_FIELD
-        )  # insère puis COMMIT
-        cursor = str(items[-1][ID_FIELD])
-        db.set_checkpoint(conn, SOURCE, cursor)  # APRÈS le commit, jamais avant
+            conn, conformes, SOURCE, resp.url, run_id, table=TABLE, id_field=ID_FIELD
+        )
+        store.store_rejets(
+            conn, refuses, SOURCE, resp.url, run_id, table=TABLE_REJETS, id_field=ID_FIELD
+        )
+        cursor = str(items[-1][ID_FIELD])  # dernier de la PAGE, refusé ou non
+        db.set_checkpoint(conn, SOURCE, cursor)  # APRÈS les deux commits, jamais avant
         pages += 1
         inserees += ins
         doublons += dup
+        rejets += len(refuses)
         log.info(
-            "page %d : idbase jusqu'à %s | %d objets | %d insérées, %d doublons",
-            pages, cursor, len(items), ins, dup,
+            "page %d : idbase jusqu'à %s | %d objets | %d insérées, %d doublons, %d refusés",
+            pages, cursor, len(items), ins, dup, len(refuses),
         )
-    return pages, inserees, doublons
+    return pages, inserees, doublons, rejets
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -85,11 +103,13 @@ def main():
     try:
         base_url = api_url()
         with db.connect() as conn:
-            pages, inserees, doublons = ingest(conn, base_url, run_id, max_pages())
+          pages, inserees, doublons, rejets = ingest(conn, base_url, run_id, max_pages())
     except (http.HttpError, oracledb.Error, RuntimeError, ValueError):
         log.exception("Échec de l'ingestion (run %s)", run_id)
         return 1
-    log.info("run %s : %d pages, %d insérées, %d doublons", run_id, pages, inserees, doublons)
+        log.info(
+        "run %s : %d pages, %d insérées, %d doublons, %d refusés", run_id, pages, inserees, doublons, rejets
+    )
     return 0
 
 
