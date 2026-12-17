@@ -408,6 +408,27 @@ Vérifié : premier passage 17 lignes, second passage 0 ; la somme de `nb_arbres
 
 Un second passage de `demo_rejets`, `arbres_integration` et `arbres_mart` ne change rien. `ingest.arbres`, lui, est incrémental : relancé, il reprend au point de reprise et charge les 20 000 arbres suivants. Pour comparer deux passages identiques, ne pas le relancer entre les deux.
 
+## TP 2, partie 2 : commandes PostgreSQL (extraction incrémentale)
+
+La base `shop` est décrite dans le dossier `docker/`, à côté des deux dépôts (port 5433). Elle demande la migration `014` de `m1-db` et la variable `PG_DSN`.
+
+```powershell
+docker compose up -d      # dans le dossier docker/
+.\.venv\Scripts\python.exe -m ingest.pg_commandes
+```
+
+`ingest/pg_commandes.py` lit par lots de 500 les commandes dont `updated_at` dépasse le watermark, les insère dans `staging.commandes_raw`, puis enregistre le watermark (`checkpoints`, connecteur `pg_commandes`).
+
+| Passage | Résultat |
+|---|---|
+| Premier | 2 000 lues, 2 000 insérées, 0 doublons |
+| Après `simulate_activity()` | 25 lues, 25 insérées, 0 doublons |
+| Sans nouveauté | 0 lues, 0 insérées, 0 doublons |
+
+Après le deuxième passage : 2 025 lignes pour 2 005 commandes (une ligne par version).
+
+**Suppressions :** après `DELETE FROM commandes WHERE id = 1`, le passage lit 0 ligne et la commande 1 reste dans `commandes_raw`. Le watermark ne voit que les lignes existantes. Pour détecter une suppression : une suppression logique (colonne `deleted_at`, qui change `updated_at`), un trigger qui trace l'identifiant supprimé, une capture des changements (CDC, par exemple Debezium) ou une comparaison périodique des identifiants.
+
 ## Documentation
 - [Feuille de route](docs/feuille-de-route.md)
 - [Architecture](docs/architecture.md)
