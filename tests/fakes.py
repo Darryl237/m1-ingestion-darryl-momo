@@ -10,17 +10,26 @@ def oracle_error(code):
 
 
 class FakeCursor:
-    """Imite le curseur : refuse (ORA-00001) une ligne dont (source, external_id, hash) existe."""
+    """Imite le curseur : refuse (ORA-00001) une ligne qui existe déjà.
+
+    Staging : unique sur (source, external_id, empreinte). Rejets : unique sur (source, empreinte).
+    """
 
     def __init__(self, conn):
         self.conn = conn
 
     def execute(self, sql, params=None):
         self.conn.requetes.append(sql)
-        source, _endpoint, external_id, _run_id, _payload, payload_hash = params
-        cle = (source, external_id, payload_hash)
         if self.conn.fail_with is not None:
             raise oracle_error(self.conn.fail_with)
+        if len(params) == 7:  # arbres_rejets : 7 paramètres, dont la raison
+            source, _endpoint, external_id, _run_id, raison, _payload, payload_hash = params
+            if (source, payload_hash) in self.conn.rejets:
+                raise oracle_error(1)
+            self.conn.rejets[(source, payload_hash)] = (external_id, raison)
+            return
+        source, _endpoint, external_id, _run_id, _payload, payload_hash = params
+        cle = (source, external_id, payload_hash)
         if cle in self.conn.lignes:
             raise oracle_error(1)
         self.conn.lignes.add(cle)
@@ -38,6 +47,7 @@ class FakeConn:
     def __init__(self, fail_with=None):
         self.lignes = set()
         self.requetes = []
+        self.rejets = {}
         self.evenements = []
         self.fail_with = fail_with
 
