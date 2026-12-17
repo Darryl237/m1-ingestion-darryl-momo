@@ -6,14 +6,21 @@ from unittest.mock import MagicMock
 from ingest import pipeline, validation_jour
 
 
-def test_l_intervalle_couvre_la_journee_demandee():
-    debut, fin = pipeline.intervalle(datetime(2026, 12, 8, tzinfo=timezone.utc), None)
-    assert (debut.day, fin.day) == (8, 9)
+def _jour(j, heure=0):
+    return datetime(2026, 12, j, heure, tzinfo=timezone.utc)
 
 
-def test_un_declenchement_manuel_prend_la_veille_de_run_after():
-    debut, _ = pipeline.intervalle(None, datetime(2026, 12, 9, 15, 30, tzinfo=timezone.utc))
-    assert debut == datetime(2026, 12, 8, tzinfo=timezone.utc)
+def test_un_run_planifie_traite_le_jour_de_sa_date_logique():
+    assert pipeline.intervalle(_jour(8), _jour(9)) == (_jour(8), _jour(9))
+
+
+def test_un_run_manuel_date_traite_la_date_choisie():
+    assert pipeline.intervalle(_jour(5), _jour(17, 15))[0] == _jour(5)
+
+
+def test_sans_date_ou_jour_non_termine_on_prend_la_veille():
+    assert pipeline.intervalle(None, _jour(17, 15))[0] == _jour(16)
+    assert pipeline.intervalle(_jour(17, 15), _jour(17, 15))[0] == _jour(16)
 
 
 def test_les_rejets_sont_separes_avec_leur_raison(tmp_path):
