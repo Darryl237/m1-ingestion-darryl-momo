@@ -41,6 +41,9 @@
 | D-37 | 2026-12-17 | Question du mart : taille moyenne des arbres par arrondissement, avec `nb_arbres` | une réponse par ligne, et on voit sur combien d'arbres elle repose | échantillon partiel : 17 arrondissements sur 20 |
 | D-38 | 2026-12-17 | Le mart supprime les réponses périmées avant le `MERGE` | `MERGE` seul garderait un arrondissement qui n'a plus d'arbre | une requête de plus |
 | D-39 | 2026-12-17 | Extraction PostgreSQL par watermark sur `updated_at`, lots de 500 | relance sans tout relire ; watermark écrit après le commit | les suppressions ne sont pas vues |
+| D-40 | 2026-12-17 | Un run traite la journée de sa date logique (intervalle de données d'un jour) | rejouable : aucune heure courante dans les connecteurs | un déclenchement manuel du jour traite la veille |
+| D-41 | 2026-12-17 | Point de publication (`pipeline_publie`) pour décider de la branche | une reprise après échec intègre les lignes déjà en staging | un MERGE de trop si des runs se chevauchent (sans effet) |
+| D-42 | 2026-12-17 | Tables `commande` et `commandes_par_jour` ajoutées (migrations 015 à 018) | nécessaires pour porter les commandes au-delà du staging | le sujet du TP 4 ne prévoyait pas de migration |
 
 ## En attente
 - Lien entre les deux dépôts : sous-module Git ou liens dans les README.
