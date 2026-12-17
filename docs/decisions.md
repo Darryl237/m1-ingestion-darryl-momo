@@ -38,6 +38,8 @@
 | D-34 | 2026-12-17 | Vérification dans le connecteur, avant le staging ; refus dans `arbres_rejets` avec toutes les raisons | énoncé du TP 3 ; rien n'est perdu et le motif est lisible | le curseur avance sur le dernier arbre de la page, refusé ou non |
 | D-35 | 2026-12-17 | Clé métier : `idbase` (un arbre = une ligne) | identifiant stable de l'arbre dans la source | `idemplacement` désigne l'emplacement, pas l'arbre |
 | D-36 | 2026-12-17 | `MERGE` avec `raw_id <=` et comparaison colonne par colonne (`DECODE`) | idempotent, et une règle de nettoyage corrigée est répercutée au passage suivant | un arbre devenu non conforme garde sa dernière version conforme |
+| D-37 | 2026-12-17 | Question du mart : taille moyenne des arbres par arrondissement, avec `nb_arbres` | une réponse par ligne, et on voit sur combien d'arbres elle repose | échantillon partiel : 17 arrondissements sur 20 |
+| D-38 | 2026-12-17 | Le mart supprime les réponses périmées avant le `MERGE` | `MERGE` seul garderait un arrondissement qui n'a plus d'arbre | une requête de plus |
 
 ## En attente
 - Lien entre les deux dépôts : sous-module Git ou liens dans les README.

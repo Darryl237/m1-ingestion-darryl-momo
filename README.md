@@ -368,6 +368,46 @@ Sur 20 000 arbres : **17 893 conformes, 2 107 refusés** (10,5 %), dont 760 avec
 
 Vérifié : premier passage 17 893 lignes créées, second passage 0. Un arbre d'essai en deux versions (hauteur 5 puis 9) a donné une seule ligne, avec 9 ; il a ensuite été retiré.
 
+### Tâche 3 : répondre
+
+**Question : quelle est la taille moyenne des arbres dans chaque arrondissement ?**
+
+`mart.arbres_par_arrondissement` a une ligne par réponse : hauteur moyenne (m), circonférence moyenne (cm) et `nb_arbres`, le nombre d'arbres sur lequel les moyennes sont calculées. `mart` lit `integration.arbre` (migration `012`), pas le staging.
+
+`ingest/arbres_mart.py` retire d'abord les arrondissements qui n'ont plus d'arbre, puis `MERGE` le résultat du `GROUP BY` et ne réécrit que les réponses qui ont changé.
+
+```powershell
+.\.venv\Scripts\python.exe -m ingest.arbres_mart
+```
+
+Vérifié : premier passage 17 lignes, second passage 0 ; la somme de `nb_arbres` vaut 17 893, le nombre d'arbres en `integration` ; aucun faux arbre ni arbre refusé n'y entre.
+
+**Limites de la réponse :**
+
+- Seuls les 20 000 premiers arbres (dans l'ordre d'`idbase`) sont chargés, sur environ 220 000 : ce n'est pas un échantillon aléatoire.
+- Les 8e, 9e et 10e arrondissements n'y figurent pas, et le 2e ne compte que 24 arbres.
+- Les arbres refusés (environ 10 %) sont exclus des moyennes.
+
+### Rejouer toute la chaîne, dans l'ordre
+
+1. Une seule fois, exécuter dans `m1-db` les migrations `000` (schémas), `007` (points de reprise) puis `008` à `013`, chacune avec la connexion indiquée dans son README.
+2. Renseigner `.env` (voir `.env.example`), puis :
+
+```powershell
+.\.venv\Scripts\python.exe -m ingest.arbres
+```
+```powershell
+.\.venv\Scripts\python.exe -m ingest.demo_rejets
+```
+```powershell
+.\.venv\Scripts\python.exe -m ingest.arbres_integration
+```
+```powershell
+.\.venv\Scripts\python.exe -m ingest.arbres_mart
+```
+
+Un second passage de `demo_rejets`, `arbres_integration` et `arbres_mart` ne change rien. `ingest.arbres`, lui, est incrémental : relancé, il reprend au point de reprise et charge les 20 000 arbres suivants. Pour comparer deux passages identiques, ne pas le relancer entre les deux.
+
 ## Documentation
 - [Feuille de route](docs/feuille-de-route.md)
 - [Architecture](docs/architecture.md)
