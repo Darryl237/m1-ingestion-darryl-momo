@@ -42,6 +42,18 @@ def oracle_disponible():
         return False
 
 
+PUBLIE = "pipeline_publie"   # checkpoint : jusqu'où le staging a été porté jusqu'au mart
+
+
+def _position(conn):
+    """Derniers identifiants du staging, sous la forme "meteo:commandes"."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT (SELECT NVL(MAX(id), 0) FROM meteo_raw), "
+                    "(SELECT NVL(MAX(id), 0) FROM commandes_raw) FROM dual")
+        meteo_max, commandes_max = cur.fetchone()
+    return f"{meteo_max}:{commandes_max}"
+
+
 def extraire_meteo(lieux, jour, dossier):
     items = [item for lieu, (lat, lon) in lieux.items()
              for item in meteo_jour.fetch_day(lieu, lat, lon, jour)]
@@ -82,14 +94,21 @@ def charger(chemins, run_id):
         nb_meteo = _charger_meteo(conn, meteo_items, run_id)
         nb_commandes, _ = store.store(conn, commandes_items, pg_commandes.SOURCE, pg_commandes.ENDPOINT,
                                       run_id, table=pg_commandes.TABLE)
+        position = _position(conn)
+        # Vrai aussi quand un run précédent a chargé le staging puis échoué avant le mart.
+        a_publier = position != db.get_checkpoint(conn, PUBLIE)
     lues = len(meteo_items) + len(commandes_items)
     return {"lues": lues, "meteo": nb_meteo, "commandes": nb_commandes,
-            "inserees": nb_meteo + nb_commandes}
+            "inserees": nb_meteo + nb_commandes, "position": position, "a_publier": a_publier}
 
 
 def integrer():
     return {"meteo": integration.load()[0], "commandes": commandes.load_integration()}
 
 
-def publier():
-    return {"meteo": mart.load()[0], "commandes": commandes.load_mart()}
+def publier(position):
+    """Charge le mart, puis note que le staging est publié jusqu'à `position`."""
+    resultat = {"meteo": mart.load()[0], "commandes": commandes.load_mart()}
+    with db.connect() as conn:
+        db.set_checkpoint(conn, PUBLIE, position)
+    return resultat

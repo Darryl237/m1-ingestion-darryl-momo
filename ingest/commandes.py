@@ -12,8 +12,8 @@ INTEGRATION_SQL = """
 MERGE INTO commande t
 USING (
     SELECT raw_id, commande_id, client_id, montant, statut,
-           TO_TIMESTAMP(SUBSTR(cree, 1, 19), 'YYYY-MM-DD"T"HH24:MI:SS')    AS cree_le,
-           TO_TIMESTAMP(SUBSTR(modifie, 1, 19), 'YYYY-MM-DD"T"HH24:MI:SS') AS modifie_le
+           TO_TIMESTAMP(REGEXP_SUBSTR(cree, '^[^+]+'), 'YYYY-MM-DD"T"HH24:MI:SS.FF')    AS cree_le,
+           TO_TIMESTAMP(REGEXP_SUBSTR(modifie, '^[^+]+'), 'YYYY-MM-DD"T"HH24:MI:SS.FF') AS modifie_le
     FROM (
         SELECT r.id AS raw_id, j.*,
                ROW_NUMBER() OVER (PARTITION BY j.commande_id ORDER BY j.modifie DESC, r.id DESC) AS rn

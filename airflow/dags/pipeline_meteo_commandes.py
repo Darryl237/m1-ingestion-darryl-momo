@@ -65,7 +65,7 @@ def pipeline_meteo_commandes():
 
     @task.branch
     def nouvelles_donnees(compteurs):
-        return "integrer" if compteurs["inserees"] else "rien_a_charger"
+        return "integrer" if compteurs["a_publier"] else "rien_a_charger"
 
     @task
     def integrer():
@@ -74,10 +74,10 @@ def pipeline_meteo_commandes():
         return pipeline.integrer()
 
     @task
-    def publier_mart():
+    def publier_mart(compteurs):
         from ingest import pipeline
 
-        return pipeline.publier()
+        return pipeline.publier(compteurs["position"])
 
     @task
     def rien_a_charger():
@@ -95,7 +95,7 @@ def pipeline_meteo_commandes():
     choix = nouvelles_donnees(compteurs)
     integration, vide, fin = integrer(), rien_a_charger(), rapport(compteurs)
     choix >> [integration, vide]
-    integration >> publier_mart() >> fin
+    integration >> publier_mart(compteurs) >> fin
     vide >> fin
 
 
