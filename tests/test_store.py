@@ -61,3 +61,36 @@ def test_un_nom_de_table_dangereux_est_refuse_avant_toute_insertion():
     with pytest.raises(ValueError):
         store.store(conn, ARBRES, "src", "https://x/", "run-1", table="x; DROP TABLE y", id_field="idbase")
     assert conn.requetes == [] and conn.evenements == []  # rien exécuté, pas de commit
+
+
+REJETS = [({"idbase": 7, "espece": None}, ["espece obligatoire"]), ({"idbase": 8}, ["raison A", "raison B"])]
+
+
+def test_les_rejets_sont_conserves_et_commites_une_fois():
+    conn = FakeConn()
+
+    assert store.store_rejets(conn, REJETS, "src", "https://x/", "run-1") == (2, 0)
+    assert conn.evenements == ["commit"]
+    assert all("INSERT INTO arbres_rejets " in sql for sql in conn.requetes)
+
+
+def test_les_raisons_multiples_sont_reunies_dans_une_seule_colonne():
+    conn = FakeConn()
+    store.store_rejets(conn, REJETS, "src", "https://x/", "run-1")
+
+    raisons = {raison for _id, raison in conn.rejets.values()}
+    assert "raison A ; raison B" in raisons
+
+
+def test_rejeter_deux_fois_le_meme_arbre_est_un_doublon():
+    conn = FakeConn()
+    store.store_rejets(conn, REJETS, "src", "https://x/", "run-1")
+
+    assert store.store_rejets(conn, REJETS, "src", "https://x/", "run-2") == (0, 2)
+
+
+def test_un_arbre_sans_identifiant_est_conserve_dans_les_rejets():
+    conn = FakeConn()
+
+    assert store.store_rejets(conn, [({"espece": None}, ["idbase absent"])], "src", "https://x/", "run-1") == (1, 0)
+    assert [id_ for id_, _raison in conn.rejets.values()] == [None]

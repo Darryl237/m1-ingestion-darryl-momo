@@ -34,6 +34,8 @@
 | D-30 | 2026-12-15 | Source du TP 3 : arbres de Paris (API Opendatasoft) à la place des issues GitHub | GitHub est trop propre pour illustrer la vérification de qualité ; ce jeu a des zéros à la place d'inconnu, des valeurs aberrantes, des vides et des libellés collés | échantillon des 20 600 plus petits `idbase` : biais de sélection, proportions non généralisables |
 | D-31 | 2026-12-15 | Pagination par clé (`idbase > curseur`, tri par `idbase`), checkpoint = dernier `idbase` | l'API refuse `offset + limit > 10 000` sur 220 276 lignes ; les identifiants ont des trous | `ARBRES_MAX_PAGES` limite un run, le suivant continue |
 | D-32 | 2026-12-15 | `store()` paramétré par `table` et `id_field` plutôt que copié | un seul code à maintenir ; valeurs par défaut = connecteur GitHub, 38 anciens tests inchangés | le nom de table n'est pas une variable liée : validé par `isidentifier()` |
+| D-33 | 2026-12-17 | Quatre règles : espèce obligatoire, hauteur 1 à 40 m, circonférence 1 à 1 000 cm, `remarquable` OUI ou NON | défauts mesurés sur la source avant de choisir ; 10,5 % de refus | `stadedeveloppement` écarté (19,6 % de vides) ; la suite ne porte que sur les arbres conformes |
+| D-34 | 2026-12-17 | Vérification dans le connecteur, avant le staging ; refus dans `arbres_rejets` avec toutes les raisons | énoncé du TP 3 ; rien n'est perdu et le motif est lisible | le curseur avance sur le dernier arbre de la page, refusé ou non |
 
 ## En attente
 - Lien entre les deux dépôts : sous-module Git ou liens dans les README.
